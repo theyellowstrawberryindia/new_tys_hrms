@@ -1,13 +1,4 @@
-# Changelog
+## v4.0.8 (41)
 
-## v4.0.5 (38)
-## Reduced the Geofence to 40 meters and added face detection in the app.
-
-
-## v4.0.6 (39)
-## Restructure the App files & folder
-## Updated the UI for Bottom bar and fixed the location issue.
-
-## v4.0.7 (40)
-## Location issue fixed for iOS devcies
-## Get office location from API
+- Added a **Biometric attendance** toggle in Profile. After successful Face ID, Touch ID, or supported Android biometric verification, check-in and check-out use the employee's profile photo. The usual selfie flow is available when biometrics are off, verification fails, or the profile photo is unavailable.
+- Added a dismissible **New version available** ribbon above the bottom navigation bar. When the store reports an update, Profile settings also shows the available version or build number and links to the store. Dismissing the ribbon keeps the Profile option available.

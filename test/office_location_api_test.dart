@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hrms_ys/app/data/network/api_client.dart';
@@ -13,6 +15,71 @@ class _ConnectedApiClient extends ApiClient {
 }
 
 void main() {
+  test(
+    'attendance can request a selfie after explicit photo validation',
+    () async {
+      final dio = Dio();
+      addTearDown(dio.close);
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            handler.reject(
+              DioException.badResponse(
+                statusCode: 422,
+                requestOptions: options,
+                response: Response(
+                  requestOptions: options,
+                  statusCode: 422,
+                  data: {
+                    'errors': {
+                      'photo': ['The photo field is required.'],
+                    },
+                  },
+                ),
+              ),
+            );
+          },
+        ),
+      );
+      final repository = HomeRepository(apiClient: ApiClient.withDio(dio));
+      await expectLater(
+        repository.createAttendance({'email': 'employee@example.com'}, null),
+        throwsA(isA<AttendancePhotoRequired>()),
+      );
+    },
+  );
+
+  test('attendance sends a photo only when a selfie is provided', () async {
+    final directory = await Directory.systemTemp.createTemp('hrms-attendance-');
+    addTearDown(() => directory.delete(recursive: true));
+    final selfie = await File('${directory.path}/selfie.jpg').writeAsBytes([1]);
+    final dio = Dio();
+    addTearDown(dio.close);
+    final forms = <FormData>[];
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          expect(options.method, 'POST');
+          expect(options.path, APIEndpoints.userAttendance);
+          forms.add(options.data as FormData);
+          handler.resolve(
+            Response(requestOptions: options, data: {'success': true}),
+          );
+        },
+      ),
+    );
+    final repository = HomeRepository(apiClient: ApiClient.withDio(dio));
+    const fields = {'email': 'employee@example.com'};
+
+    await repository.createAttendance(fields, null);
+    await repository.createAttendance(fields, selfie);
+
+    expect(Map.fromEntries(forms.first.fields), fields);
+    expect(forms.first.files, isEmpty);
+    expect(forms.last.files.single.key, 'photo');
+    expect(forms.last.files.single.value.filename, 'selfie.jpg');
+  });
+
   const office = {'id': 1, 'latitude': 19.0667374, 'longitude': 73.0082586};
 
   test('GET /get-office supplies the office coordinates', () async {

@@ -18,6 +18,8 @@ import 'dart:async';
 import 'package:intl/intl.dart';
 
 import '../../auth/views/auth_screen.dart';
+import '../../attendance/services/attendance_biometrics.dart';
+import '../../attendance/services/attendance_profile_photo.dart';
 import '../../attendance/services/office_geofence.dart';
 import '../../attendance/views/attendance_camera_screen.dart';
 import '../../../core/services/device_info_service.dart';
@@ -35,6 +37,7 @@ import '../../profile/controllers/privacy_policy_controller.dart';
 
 class HomeController extends GetxController with GetTickerProviderStateMixin {
   final homeRepository = HomeRepository();
+  final _attendanceBiometrics = AttendanceBiometrics();
 
   /// TIME
   String currentTime = "";
@@ -732,6 +735,7 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
 
     isOpeningCamera = true;
     var showingLoader = false;
+    AttendanceProfilePhoto? profilePhoto;
     try {
       final user = currentUser?.data.firstOrNull;
       if (user == null) {
@@ -764,15 +768,27 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
       }
 
       if (isClosed) return;
+      final verified = AppStorage.instance.attendanceBiometricsEnabled &&
+          await _attendanceBiometrics.verify(checkingOut: isCheckedIn);
+      if (isClosed) return;
       final cameraAddress = await _addressFor(cameraPosition);
       if (isClosed) return;
       if (identical(currentPosition, cameraPosition)) {
         currentAddress = cameraAddress;
       }
-      final image = await Get.to<File>(
-        () => AttendanceCameraScreen(address: cameraAddress),
-      );
-      if (image == null || isClosed) return;
+      if (verified) {
+        profilePhoto = await AttendanceProfilePhoto.download(
+          currentUser?.personalDetails.firstOrNull?.src,
+        );
+        if (isClosed) return;
+      }
+      File? image = profilePhoto?.file;
+      if (image == null) {
+        image = await Get.to<File>(
+          () => AttendanceCameraScreen(address: cameraAddress),
+        );
+        if (image == null || isClosed) return;
+      }
 
       final attendancePosition = requiresOfficeLocation
           ? await _verifyOfficePosition()
@@ -809,6 +825,14 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
       showingLoader = false;
       if (isClosed) return;
 
+      if (response["success"] == false) {
+        final message = response["message"];
+        Toast.error(message: message is String && message.isNotEmpty
+            ? message
+            : "Couldn’t mark attendance. Please try again.");
+        return;
+      }
+
       updateAttendanceUI(response);
 
       if (response["data"] != null && response["data"].isNotEmpty) {
@@ -833,6 +857,7 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
             : "Unable to verify attendance right now. Please try again.");
       }
     } finally {
+      await profilePhoto?.dispose();
       isOpeningCamera = false;
     }
   }

@@ -6,6 +6,8 @@
  */
 
 import 'dart:io';
+
+import 'package:dio/dio.dart';
 import '../../../../data/network/api_client.dart';
 import '../../../../data/network/api_endpoints.dart';
 import '../models/office_location.dart';
@@ -36,16 +38,45 @@ class HomeRepository {
   ///Create Attendance
   Future<dynamic> createAttendance(Map<String, String> body, File? file) async {
     try {
-      Map<String, String> files = {"photo": file?.path ?? ""};
       final response = await _apiClient.multipart(
         APIEndpoints.userAttendance,
         body: body,
-        files: files,
+        files: {if (file != null) "photo": file.path},
+        sensitive: true,
       );
+      if (file == null &&
+          response is Map &&
+          response['success'] == false &&
+          _requiresPhoto(response)) {
+        throw const AttendancePhotoRequired();
+      }
       return response;
-    } catch (e) {
-      return Future.error(e);
+    } on DioException catch (error) {
+      final status = error.response?.statusCode;
+      final data = error.response?.data;
+      if (file == null &&
+          (status == 400 || status == 422) &&
+          data is Map &&
+          _requiresPhoto(data)) {
+        throw const AttendancePhotoRequired();
+      }
+      final message = data is Map ? data['message'] ?? data['error'] : null;
+      throw Exception(
+        message is String && message.isNotEmpty
+            ? message
+            : 'Couldn’t mark attendance. Please try again.',
+      );
     }
+  }
+
+  bool _requiresPhoto(Map response) {
+    final errors = response['errors'];
+    if (errors is Map && errors.containsKey('photo')) return true;
+    final message = response['message'] ?? response['error'];
+    if (message is! String) return false;
+    final text = message.toLowerCase();
+    return (text.contains('photo') || text.contains('selfie')) &&
+        (text.contains('required') || text.contains('missing'));
   }
 
   /// GET USER
@@ -67,4 +98,8 @@ class HomeRepository {
       return Future.error(e);
     }
   }
+}
+
+class AttendancePhotoRequired implements Exception {
+  const AttendancePhotoRequired();
 }

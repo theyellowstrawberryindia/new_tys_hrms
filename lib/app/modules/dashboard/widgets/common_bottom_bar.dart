@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import '../../../shared/packages.dart';
 import '../../../shared/widgets/common_svg_icon.dart';
 import '../controllers/dashboard_controller.dart';
+import 'app_update_ribbon.dart';
 
 class CommonBottomBar extends StatelessWidget {
   const CommonBottomBar({super.key, this.compact = false});
@@ -56,84 +57,95 @@ class CommonBottomBar extends StatelessWidget {
               compact ? 24 : 14,
               8,
             ),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: _shape,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: dark ? .30 : .12),
-                    blurRadius: 20,
-                    offset: const Offset(0, 7),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (controller.showUpdateRibbon)
+                  AppUpdateRibbon(
+                    onUpdate: controller.openAppStore,
+                    onDismiss: controller.dismissUpdateRibbon,
                   ),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: _shape,
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: Ink(
-                      decoration: BoxDecoration(
-                        borderRadius: _shape,
-                        border: Border.all(
-                          color: theme.colorScheme.primary.withValues(
-                            alpha: dark ? .24 : .20,
-                          ),
-                        ),
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            surface.withValues(alpha: dark ? .80 : .78),
-                            surface.withValues(alpha: .92),
-                          ],
-                        ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: _shape,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: dark ? .30 : .12),
+                        blurRadius: 20,
+                        offset: const Offset(0, 7),
                       ),
-                      child: AnimatedPadding(
-                        duration: _duration,
-                        curve: _curve,
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: compact ? 2 : 6,
-                        ),
-                        child: Row(
-                          children: [
-                            _navItem(
-                              context,
-                              controller,
-                              AssetPath.homeIcon,
-                              'Home',
-                              0,
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: _shape,
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: Ink(
+                          decoration: BoxDecoration(
+                            borderRadius: _shape,
+                            border: Border.all(
+                              color: theme.colorScheme.primary.withValues(
+                                alpha: dark ? .24 : .20,
+                              ),
                             ),
-                            _navItem(
-                              context,
-                              controller,
-                              AssetPath.attendanceIcon,
-                              'Attendance',
-                              1,
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                surface.withValues(alpha: dark ? .80 : .78),
+                                surface.withValues(alpha: .92),
+                              ],
                             ),
-                            _navItem(
-                              context,
-                              controller,
-                              AssetPath.notificationIcon,
-                              'Notification',
-                              2,
+                          ),
+                          child: AnimatedPadding(
+                            duration: _duration,
+                            curve: _curve,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: compact ? 2 : 6,
                             ),
-                            _navItem(
-                              context,
-                              controller,
-                              AssetPath.personIcon,
-                              'Profile',
-                              3,
+                            child: Row(
+                              children: [
+                                _navItem(
+                                  context,
+                                  controller,
+                                  AssetPath.homeIcon,
+                                  'Home',
+                                  0,
+                                ),
+                                _navItem(
+                                  context,
+                                  controller,
+                                  AssetPath.attendanceIcon,
+                                  'Attendance',
+                                  1,
+                                ),
+                                _navItem(
+                                  context,
+                                  controller,
+                                  AssetPath.notificationIcon,
+                                  'Notification',
+                                  2,
+                                ),
+                                _navItem(
+                                  context,
+                                  controller,
+                                  AssetPath.personIcon,
+                                  'Profile',
+                                  3,
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
           ),
         );

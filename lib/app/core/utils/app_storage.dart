@@ -46,6 +46,12 @@ class AppStorage {
     return _storage.read(StorageKey.accessToken) ?? "";
   }
 
+  bool get attendanceBiometricsEnabled =>
+      _storage.read<bool>(StorageKey.attendanceBiometrics) ?? false;
+
+  Future<void> setAttendanceBiometricsEnabled(bool enabled) =>
+      _storage.write(StorageKey.attendanceBiometrics, enabled);
+
 
   /// Remove specific key
   void remove(String key) {
@@ -88,5 +94,7 @@ class StorageKey {
   static const String firebaseToken = 'firebase_token';
   static const String themeMode = 'theme_mode';
   static const String profileImage = 'profile_image';
+  static const String dismissedAppUpdate = 'dismissed_app_update';
+  static const String attendanceBiometrics = 'attendance_biometrics';
 
 }

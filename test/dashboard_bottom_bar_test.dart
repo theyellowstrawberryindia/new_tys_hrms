@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:hrms_ys/app/modules/dashboard/controllers/dashboard_controller.dart';
 import 'package:hrms_ys/app/modules/dashboard/views/dashboard_screen.dart';
 import 'package:hrms_ys/app/modules/dashboard/widgets/common_bottom_bar.dart';
+import 'package:hrms_ys/app/modules/dashboard/widgets/app_update_ribbon.dart';
 import 'package:hrms_ys/app/shared/theme/app_theme.dart';
 
 import 'support/montserrat_fixture.dart';
@@ -47,6 +48,35 @@ void main() {
   setUpAll(() => mockMontserrat(messenger));
   tearDownAll(() => clearMockMontserrat(messenger));
   tearDown(Get.reset);
+
+  testWidgets('update ribbon offers separate Update and dismiss actions', (
+    tester,
+  ) async {
+    var openedStore = false;
+    var visible = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => visible
+                ? AppUpdateRibbon(
+                    onUpdate: () => openedStore = true,
+                    onDismiss: () => setState(() => visible = false),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(() => GoogleFonts.pendingFonts());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Update'));
+    expect(openedStore, isTrue);
+    await tester.tap(find.byTooltip('Dismiss update notice'));
+    await tester.pumpAndSettle();
+    expect(find.text('New version available'), findsNothing);
+  });
 
   Future<void> showDashboard(WidgetTester tester) async {
     Get.put<DashboardController>(_DashboardController());

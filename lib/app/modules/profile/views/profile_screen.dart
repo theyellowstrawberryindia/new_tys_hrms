@@ -7,6 +7,7 @@
 
 import 'package:hrms_ys/app/shared/widgets/common_app_bar.dart';
 
+import '../../dashboard/controllers/dashboard_controller.dart';
 import '../controllers/profile_controller.dart';
 import '../../../shared/packages.dart';
 import '../../../shared/widgets/common_social_icon.dart';
@@ -263,6 +264,42 @@ class ProfileScreen extends GetView<ProfileController> {
 
                 const SizedBox(height: 20),
 
+                _settingCard(
+                  context,
+                  title: "Biometric attendance",
+                  icon: Icons.fingerprint,
+                  onTap: () => controller.setAttendanceBiometricsEnabled(
+                    !controller.attendanceBiometricsEnabled,
+                  ),
+                  trailing: Switch(
+                    value: controller.attendanceBiometricsEnabled,
+                    activeThumbColor: AppColor.kPrimaryColor,
+                    onChanged: controller.setAttendanceBiometricsEnabled,
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                GetBuilder<DashboardController>(
+                  builder: (dashboard) {
+                    final version = dashboard.availableUpdateVersion;
+                    if (version == null) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 20),
+                      child: _settingCard(
+                        context,
+                        title: "Update available · $version",
+                        icon: Icons.system_update_outlined,
+                        onTap: dashboard.openAppStore,
+                        trailing: Icon(
+                          Icons.open_in_new_rounded,
+                          size: 16,
+                          color: AppTheme.iconColor(context),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+
                 /// Privacy Policy
                 InkWell(
                   onTap: controller.openPrivacyPolicy,
@@ -452,6 +489,7 @@ class ProfileScreen extends GetView<ProfileController> {
     required String title,
     required IconData icon,
     required VoidCallback onTap,
+    Widget? trailing,
   }) {
     return InkWell(
       onTap: onTap,
@@ -477,6 +515,7 @@ class ProfileScreen extends GetView<ProfileController> {
                 ),
               ),
             ),
+            ?trailing,
           ],
         ),
       ),
