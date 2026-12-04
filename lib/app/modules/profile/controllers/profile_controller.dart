@@ -48,21 +48,6 @@ class ProfileController extends GetxController {
 
   final ProfileRepository profileRepository;
 
-  bool get attendanceBiometricsEnabled =>
-      AppStorage.instance.attendanceBiometricsEnabled;
-
-  Future<void> setAttendanceBiometricsEnabled(bool enabled) async {
-    try {
-      await AppStorage.instance.setAttendanceBiometricsEnabled(enabled);
-    } catch (_) {
-      if (!isClosed) {
-        Toast.error(message: "Couldn’t save your biometric attendance setting.");
-      }
-    } finally {
-      if (!isClosed) update();
-    }
-  }
-
   bool isNotificationEnabled = true;
 
   bool isDarkMode = Get.isDarkMode;

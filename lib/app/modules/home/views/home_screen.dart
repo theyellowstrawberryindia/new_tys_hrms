@@ -12,6 +12,7 @@ import '../../../shared/packages.dart';
 import '../../attendance/services/office_geofence.dart';
 import '../controllers/home_controller.dart';
 import '../widgets/attendance_location_card.dart';
+import '../widgets/biometric_attendance_banner.dart';
 import '../widgets/home_attendance_card.dart';
 import '../../dashboard/controllers/dashboard_controller.dart';
 
@@ -224,6 +225,8 @@ class HomeScreen extends GetView<HomeController> {
                       ),
 
                       const SizedBox(height: 24),
+
+                      const BiometricAttendanceBanner(),
 
                       /// STATS CARD
                       InkWell(

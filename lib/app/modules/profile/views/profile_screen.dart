@@ -8,6 +8,7 @@
 import 'package:hrms_ys/app/shared/widgets/common_app_bar.dart';
 
 import '../../dashboard/controllers/dashboard_controller.dart';
+import '../../attendance/widgets/biometric_attendance_setting.dart';
 import '../controllers/profile_controller.dart';
 import '../../../shared/packages.dart';
 import '../../../shared/widgets/common_social_icon.dart';
@@ -264,17 +265,17 @@ class ProfileScreen extends GetView<ProfileController> {
 
                 const SizedBox(height: 20),
 
-                _settingCard(
-                  context,
-                  title: "Biometric attendance",
-                  icon: Icons.fingerprint,
-                  onTap: () => controller.setAttendanceBiometricsEnabled(
-                    !controller.attendanceBiometricsEnabled,
-                  ),
-                  trailing: Switch(
-                    value: controller.attendanceBiometricsEnabled,
-                    activeThumbColor: AppColor.kPrimaryColor,
-                    onChanged: controller.setAttendanceBiometricsEnabled,
+                BiometricAttendanceSetting(
+                  builder: (context, enabled, onChanged) => _settingCard(
+                    context,
+                    title: "Biometric attendance",
+                    icon: Icons.fingerprint,
+                    onTap: () => onChanged(!enabled),
+                    trailing: Switch(
+                      value: enabled,
+                      activeThumbColor: AppColor.kPrimaryColor,
+                      onChanged: onChanged,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 20),

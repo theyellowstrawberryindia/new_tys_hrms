@@ -52,6 +52,16 @@ class AppStorage {
   Future<void> setAttendanceBiometricsEnabled(bool enabled) =>
       _storage.write(StorageKey.attendanceBiometrics, enabled);
 
+  void Function() listenToAttendanceBiometrics(void Function(bool) listener) {
+    var enabled = attendanceBiometricsEnabled;
+    return _storage.listen(() {
+      final next = attendanceBiometricsEnabled;
+      if (next == enabled) return;
+      enabled = next;
+      listener(next);
+    });
+  }
+
 
   /// Remove specific key
   void remove(String key) {

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart' hide FormData;
 import 'package:get_storage/get_storage.dart';
@@ -14,6 +15,8 @@ import 'package:hrms_ys/app/data/network/api_endpoints.dart';
 import 'package:hrms_ys/app/data/network/header_interceptor.dart';
 import 'package:hrms_ys/app/modules/auth/controllers/auth_controller.dart';
 import 'package:hrms_ys/app/modules/auth/views/auth_screen.dart';
+import 'package:hrms_ys/app/modules/attendance/widgets/biometric_attendance_setting.dart';
+import 'package:hrms_ys/app/modules/home/widgets/biometric_attendance_banner.dart';
 import 'package:hrms_ys/app/modules/profile/controllers/education_controller.dart';
 import 'package:hrms_ys/app/modules/profile/controllers/profile_controller.dart';
 import 'package:hrms_ys/app/modules/profile/data/repositories/profile_repository.dart';
@@ -273,6 +276,39 @@ void main() {
       expect(adapter.requests.single.extra['sensitive'], isTrue);
     },
   );
+
+  testWidgets('Home banner follows the same biometric setting as Profile', (
+    tester,
+  ) async {
+    final storage = GetStorage(AppConfig.appStorageName);
+    storage.writeInMemory(StorageKey.attendanceBiometrics, false);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              const BiometricAttendanceBanner(),
+              BiometricAttendanceSetting(
+                builder: (context, enabled, onChanged) =>
+                    Switch(value: enabled, onChanged: onChanged),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Enable'), findsOneWidget);
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+
+    storage.writeInMemory(StorageKey.attendanceBiometrics, true);
+    await tester.pump();
+    expect(find.text('Enable'), findsNothing);
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+
+    storage.writeInMemory(StorageKey.attendanceBiometrics, false);
+    await tester.pump();
+    expect(find.text('Enable'), findsOneWidget);
+  });
 
   testWidgets('Education opens an empty draft and shows inline validation', (
     tester,
