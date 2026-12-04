@@ -5,7 +5,9 @@
  *
  */
 
+import '../../../core/utils/app_storage.dart';
 import '../../../shared/packages.dart';
+import '../../leave/services/leave_eligibility.dart';
 
 class CommonAttendanceActionMenu extends StatelessWidget {
   final VoidCallback onRegularize;
@@ -22,7 +24,6 @@ class CommonAttendanceActionMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     return PopupMenuButton<String>(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
 
@@ -41,7 +42,9 @@ class CommonAttendanceActionMenu extends StatelessWidget {
             break;
 
           case "leave":
-            onApplyLeave();
+            if (LeaveEligibility.canApply(AppStorage.instance.getUserData())) {
+              onApplyLeave();
+            }
             break;
         }
       },
@@ -67,26 +70,27 @@ class CommonAttendanceActionMenu extends StatelessWidget {
           ),
         ),
 
-        PopupMenuItem(
-          value: "leave",
+        if (LeaveEligibility.canApply(AppStorage.instance.getUserData()))
+          PopupMenuItem(
+            value: "leave",
 
-          child: Row(
-            children: [
-              Icon(
-                Icons.assignment_ind_outlined,
-                color: AppColor.kGrayTextColor,
-                size: 20,
-              ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.assignment_ind_outlined,
+                  color: AppColor.kGrayTextColor,
+                  size: 20,
+                ),
 
-              const SizedBox(width: 12),
+                const SizedBox(width: 12),
 
-              Text(
-                "Apply Leave",
-                style: AppTheme.textStyle(weight: FontWeight.w500),
-              ),
-            ],
+                Text(
+                  "Apply Leave",
+                  style: AppTheme.textStyle(weight: FontWeight.w500),
+                ),
+              ],
+            ),
           ),
-        ),
       ],
     );
   }

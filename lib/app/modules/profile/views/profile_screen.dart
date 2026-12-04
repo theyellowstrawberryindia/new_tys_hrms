@@ -206,12 +206,13 @@ class ProfileScreen extends GetView<ProfileController> {
                       icon: AssetPath.projectDetails,
                       onTap: controller.openProject,
                     ),
-                    _menuCard(
-                      context,
-                      title: "Apply Leave",
-                      icon: AssetPath.applyLeaveIcon,
-                      onTap: controller.openApplyLeave,
-                    ),
+                    if (controller.canApplyLeave)
+                      _menuCard(
+                        context,
+                        title: "Apply Leave",
+                        icon: AssetPath.applyLeaveIcon,
+                        onTap: controller.openApplyLeave,
+                      ),
                     _menuCard(
                       context,
                       title: "Holiday List",
@@ -270,10 +271,19 @@ class ProfileScreen extends GetView<ProfileController> {
                     context,
                     title: "Biometric attendance",
                     icon: Icons.fingerprint,
+                    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 2),
                     onTap: () => onChanged(!enabled),
                     trailing: Switch(
                       value: enabled,
-                      activeThumbColor: AppColor.kPrimaryColor,
+                      thumbColor: const WidgetStatePropertyAll(AppColor.kPrimaryColor),
+                      trackColor: WidgetStateProperty.resolveWith(
+                        (states) => AppColor.kPrimaryColor.withValues(
+                          alpha: states.contains(WidgetState.selected) ? .45 : .12,
+                        ),
+                      ),
+                      trackOutlineColor: const WidgetStatePropertyAll(
+                        AppColor.kPrimaryColor,
+                      ),
                       onChanged: onChanged,
                     ),
                   ),
@@ -491,12 +501,14 @@ class ProfileScreen extends GetView<ProfileController> {
     required IconData icon,
     required VoidCallback onTap,
     Widget? trailing,
+    EdgeInsetsGeometry padding =
+        const EdgeInsets.symmetric(horizontal: 15, vertical: 18),
   }) {
     return InkWell(
       onTap: onTap,
 
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 18),
+        padding: padding,
 
         decoration: _cardDecoration(context),
 

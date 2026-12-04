@@ -38,6 +38,7 @@ import '../../../shared/widgets/common_confirmation_dialog.dart';
 import '../../../shared/widgets/common_image_preview.dart';
 import '../../../shared/widgets/pdf_preview_screen.dart';
 import '../../leave/bindings/apply_leave_binding.dart';
+import '../../leave/services/leave_eligibility.dart';
 import '../bindings/education_binding.dart';
 import '../bindings/idcard_binding.dart';
 import '../../../data/models/current_user.dart';
@@ -481,7 +482,11 @@ class ProfileController extends GetxController {
     Get.to(() => const FamilyScreen());
   }
 
+  bool get canApplyLeave =>
+      LeaveEligibility.canApply(currentUser ?? AppStorage.instance.getUserData());
+
   void openApplyLeave() {
+    if (!canApplyLeave) return;
     Get.to(ApplyLeaveScreen(), binding: ApplyLeaveBinding());
   }
 

@@ -16,6 +16,8 @@ import '../data/models/leave_status_response.dart';
 import '../data/repositories/apply_leave_repository.dart';
 import '../../attendance/controllers/attendance_controller.dart';
 
+import '../services/leave_eligibility.dart';
+
 class ApplyLeaveController extends GetxController {
   final applyLeaveRepository = ApplyLeaveRepository();
 
@@ -199,6 +201,10 @@ class ApplyLeaveController extends GetxController {
     }
 
     final currentUser = AppStorage.instance.getUserData();
+    if (!LeaveEligibility.canApply(currentUser)) {
+      Toast.error(message: LeaveEligibility.probationMessage);
+      return;
+    }
 
     final body = {
       "userid": "${currentUser.data.first.userid}",
