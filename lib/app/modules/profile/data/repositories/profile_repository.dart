@@ -68,6 +68,7 @@ class ProfileRepository {
     Map<String, String> body, {
     File? panCardImageFile,
     File? aadharCardImageFile,
+    File? bankPassbookImageFile,
   }) async {
     final response = await _apiClient.multipart(
       APIEndpoints.editBank,
@@ -75,6 +76,8 @@ class ProfileRepository {
       files: {
         if (panCardImageFile != null) 'pan_img': panCardImageFile.path,
         if (aadharCardImageFile != null) 'aadhar_img': aadharCardImageFile.path,
+        if (bankPassbookImageFile != null)
+          'bank_passbook_img': bankPassbookImageFile.path,
       },
       sensitive: true,
     );

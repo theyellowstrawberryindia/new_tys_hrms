@@ -22,9 +22,12 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../../shared/packages.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
-import 'package:image_cropper/image_cropper.dart';
 
 import '../../../core/configs/app_configs.dart';
+import '../../../shared/services/image_upload_flow.dart';
+import '../../../shared/services/upload_image_compressor.dart';
+import '../services/bank_document_image_validator.dart';
+import '../services/bank_document_type_validator.dart';
 import '../views/bank_screen.dart';
 import '../views/contact_screen.dart';
 import '../views/education_screen.dart';
@@ -55,7 +58,7 @@ class ProfileController extends GetxController {
 
   CurrentUser? currentUser;
 
-  File? selectedProfileImage;
+  bool _isPickingProfileImage = false;
 
   String profileImageUrl = "";
 
@@ -71,8 +74,6 @@ class ProfileController extends GetxController {
 
   bool isBankEditing = false;
   bool isSavingBank = false;
-  bool bankSaveSucceeded = false;
-  String? bankSaveMessage;
   final bankFieldErrors = <String, String>{};
 
   bool get hasBankDetails => currentUser?.bankDetails.isNotEmpty ?? false;
@@ -105,8 +106,10 @@ class ProfileController extends GetxController {
   final aadharController = TextEditingController();
   String panCardImageUrl = "";
   String aadharCardImageUrl = "";
+  String bankPassbookImageUrl = "";
   File? panCardImageFile;
   File? aadharCardImageFile;
+  File? bankPassbookImageFile;
 
   final fatherNameController = TextEditingController();
   final motherNameController = TextEditingController();
@@ -114,8 +117,8 @@ class ProfileController extends GetxController {
   final familyAddressController = TextEditingController();
 
   bool _loaded = false;
-  String appVersion = "";
 
+  String appVersion = "";
 
   Future<void> loadAppVersion() async {
     final info = await PackageInfo.fromPlatform();
@@ -147,15 +150,15 @@ class ProfileController extends GetxController {
   @override
   void onReady() {
     super.onReady();
-  }
 
+  }
 
   Future<void> loadData() async {
     if (_loaded) return;
     _loaded = true;
     loadCurrentUser();
-  }
 
+  }
 
   void loadCurrentUser() {
     currentUser = AppStorage.instance.getUserData();
@@ -226,8 +229,8 @@ class ProfileController extends GetxController {
     } else {
       dobController.clear();
     }
-    genderController.text = formatGender(personal?.gender);
 
+    genderController.text = formatGender(personal?.gender);
 
     bloodGroupController.text = "NA";
 
@@ -254,6 +257,7 @@ class ProfileController extends GetxController {
 
     panCardImageUrl = _bankDocumentUrl(bank?.panImg ?? "");
     aadharCardImageUrl = _bankDocumentUrl(bank?.aadharImg ?? "");
+    bankPassbookImageUrl = _bankDocumentUrl(bank?.bankPassbookImg ?? "");
 
     /// FAMILY
 
@@ -314,99 +318,60 @@ class ProfileController extends GetxController {
   }
 
   Future<void> pickProfileImage(ImageSource source) async {
-    final ImagePicker picker = ImagePicker();
+    if (isClosed || _isPickingProfileImage) return;
+    _isPickingProfileImage = true;
+    try {
+      final image = await _pickUploadImage(source);
+      if (image == null || isClosed) return;
 
-    final XFile? image = await picker.pickImage(
-      source: source,
-      imageQuality: 90,
-    );
-
-    if (image == null) return;
-
-    final CroppedFile? cropped = await ImageCropper().cropImage(
-      sourcePath: image.path,
-
-      aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
-
-      compressFormat: ImageCompressFormat.jpg,
-
-      uiSettings: [
-        AndroidUiSettings(
-          toolbarTitle: 'Crop Profile Picture',
-
-          lockAspectRatio: true,
-
-          hideBottomControls: false,
-        ),
-
-        IOSUiSettings(
-          title: 'Crop Profile Picture',
-          cropStyle: CropStyle.circle,
-        ),
-      ],
-    );
-
-    if (cropped == null) return;
-
-    final file = File(cropped.path);
-
-    const maxSizeInBytes = 1048 * 1024;
-
-    final fileSizeInBytes = await file.length();
-
-    if (fileSizeInBytes > maxSizeInBytes) {
-      Toast.error(
-        message: "Image is too large. Please choose a smaller image (max 1 MB).",
+      final cropped = await ImageUploadFlow.crop(
+        image.path,
+        title: 'Crop Profile Picture',
+        profilePhoto: true,
       );
-      return;
+      if (cropped == null || isClosed) return;
+
+      final response = await ImageUploadFlow.withLoader(() async {
+        final file = await UploadImageCompressor.compress(cropped);
+        if (file == null || isClosed) return null;
+        return profileRepository.changeProfilePhoto({
+          "userid": "${currentUser?.data.firstOrNull?.userid ?? ''}",
+          "_method": "PUT",
+        }, file);
+      });
+      if (isClosed) return;
+      if (response == null) {
+        Toast.error(
+          message: "Couldn’t compress this photo to 1 MB. Try another photo.",
+        );
+        return;
+      }
+      if (response['success'] != true) {
+        Toast.error(
+          message:
+              response['message']?.toString() ??
+              "Couldn’t upload your profile photo.",
+        );
+        return;
+      }
+      final imageUrl = response['data']?['src'];
+      if (imageUrl is String && imageUrl.isNotEmpty) {
+        profileImageUrl = "${AppConfig.imageBaseURL}storage/uploads/$imageUrl";
+        AppStorage.instance.setProfileImage(imageUrl);
+      }
+      update();
+      Toast.success(
+        message: response['message']?.toString() ?? "Profile photo updated.",
+      );
+    } on Exception {
+      if (!isClosed) {
+        Toast.error(
+          message: "Couldn’t prepare or upload your profile photo. Try again.",
+        );
+      }
+    } finally {
+      _isPickingProfileImage = false;
     }
-
-    selectedProfileImage = file;
-
-    await uploadProfilePicture();
-  }
-
-  Future<void> uploadProfilePicture() async {
-    if (selectedProfileImage == null) {
-      return;
-    }
-
-    Loader.showLoader();
-
-    Map<String, String> body = {
-      "userid": "${currentUser?.data.first.userid ?? ''}",
-      "_method": "PUT",
-    };
-
-    profileRepository
-        .changeProfilePhoto(body, selectedProfileImage)
-        .then(
-          (value) {
-        Loader.hideLoader();
-
-        if (value['success'] == true) {
-          final imageUrl = value['data']['src'] ?? "";
-
-          if (imageUrl.isNotEmpty) {
-            profileImageUrl =
-            "${AppConfig.imageBaseURL}storage/uploads/$imageUrl";
-            ;
-            AppStorage.instance.setProfileImage(imageUrl);
-          }
-
-          update();
-          Toast.success(message: value['message']);
-        } else {
-          Toast.error(message: value['message']);
-        }
-      },
-
-      onError: (e) {
-        Loader.hideLoader();
-
-        Toast.error(message: e.toString());
-      },
-    );
   }
 
   void openImage(String url) {
@@ -436,7 +401,6 @@ class ProfileController extends GetxController {
 
   void enableBankEdit() {
     bankFieldErrors.clear();
-    bankSaveMessage = null;
     isBankEditing = true;
     update();
   }
@@ -506,18 +470,18 @@ class ProfileController extends GetxController {
     loadCurrentUser();
     Get.to(
           () => const ProjectDetailsScreen(),
+
       binding: ProjectDetailsBinding(),
     );
-
   }
 
   void openWorkExperience() {
     loadCurrentUser();
     Get.to(
           () => const WorkExperienceScreen(),
+
       binding: WorkExperienceBinding(),
     );
-
   }
 
   void openPrivacyPolicy() {
@@ -624,36 +588,107 @@ class ProfileController extends GetxController {
     });
   }
 
-  Future<void> pickPanCardImage() async {
-    if (isSavingBank) return;
-    final ImagePicker picker = ImagePicker();
+  bool isPickingBankDocument = false;
 
-    final XFile? image = await picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 80,
-    );
+  Future<void> pickPanCardImage(ImageSource source) => _pickBankDocument(
+    source,
+    'pan_img',
+    BankDocumentType.pan,
+    (file) => panCardImageFile = file,
+  );
 
-    if (image == null || isSavingBank) return;
+  Future<void> pickAadharCardImage(ImageSource source) => _pickBankDocument(
+    source,
+    'aadhar_img',
+    BankDocumentType.aadhaar,
+    (file) => aadharCardImageFile = file,
+  );
 
-    panCardImageFile = File(image.path);
+  Future<void> pickBankPassbookImage(ImageSource source) => _pickBankDocument(
+    source,
+    'bank_passbook_img',
+    BankDocumentType.bankProof,
+    (file) => bankPassbookImageFile = file,
+  );
 
+  Future<void> _pickBankDocument(
+    ImageSource source,
+    String field,
+    BankDocumentType documentType,
+    void Function(File) setFile,
+  ) async {
+    if (isClosed || isSavingBank || !isBankEditing || isPickingBankDocument) {
+      return;
+    }
+
+    isPickingBankDocument = true;
     update();
+    try {
+      final image = await _pickUploadImage(source);
+      if (image == null || isClosed || !isBankEditing) return;
+
+      final cropped = await ImageUploadFlow.crop(
+        image.path,
+        title: 'Crop ${documentType.label}',
+      );
+      if (cropped == null || isClosed || !isBankEditing) return;
+
+      final (file, error) = await ImageUploadFlow.withLoader(() async {
+        final imageError = await BankDocumentImageValidator.validate(cropped);
+        if (imageError != null) return (null, imageError);
+
+        final file = await UploadImageCompressor.compress(cropped);
+        if (file == null) {
+          return (
+            null,
+            "Couldn’t compress this photo to 1 MB. Try another photo.",
+          );
+        }
+        final error = await BankDocumentTypeValidator.validate(
+          file,
+          documentType,
+        );
+        return (file, error);
+      });
+      if (isClosed || !isBankEditing) return;
+      if (error != null) {
+        Toast.error(message: error);
+        return;
+      }
+      if (file == null) return;
+
+      bankFieldErrors.remove(field);
+      setFile(file);
+    } on Exception {
+      if (!isClosed && isBankEditing) {
+        Toast.error(
+          message: "Couldn’t prepare this photo for upload. Try another photo.",
+        );
+      }
+    } finally {
+      isPickingBankDocument = false;
+      if (!isClosed) update();
+    }
   }
 
-  Future<void> pickAadharCardImage() async {
-    if (isSavingBank) return;
-    final ImagePicker picker = ImagePicker();
-
-    final XFile? image = await picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 80,
-    );
-
-    if (image == null || isSavingBank) return;
-
-    aadharCardImageFile = File(image.path);
-
-    update();
+  Future<XFile?> _pickUploadImage(ImageSource source) async {
+    try {
+      return await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 3300,
+        maxHeight: 3300,
+        imageQuality: 95,
+      );
+    } on Exception {
+      if (!isClosed) {
+        Toast.error(
+          message: source == ImageSource.camera
+              ? "Couldn’t open the camera. Check camera access and try again."
+              : "Couldn’t open the photo library. Check photo access and try again.",
+        );
+      }
+      return null;
+    }
   }
 
   bool isPdf(String url) {
@@ -665,10 +700,8 @@ class ProfileController extends GetxController {
   }
 
   Future<void> updateBank() async {
-    if (isSavingBank || !isBankEditing) return;
+    if (isSavingBank || isPickingBankDocument || !isBankEditing) return;
     bankFieldErrors.clear();
-    bankSaveMessage = null;
-    bankSaveSucceeded = false;
 
     final fields = {
       "name_as_bank": accountHolderController.text.trim(),
@@ -681,7 +714,7 @@ class ProfileController extends GetxController {
     };
     _validateBankFields(fields);
     if (bankFieldErrors.isNotEmpty) {
-      bankSaveMessage = "Check the highlighted fields and try again.";
+      Toast.error(message: "Check the highlighted fields and try again.");
       update();
       return;
     }
@@ -691,8 +724,10 @@ class ProfileController extends GetxController {
     final userId = existingBank?.userid.trim() ?? "";
     final employeeId = user?.data.firstOrNull?.userid ?? 0;
     if (user == null || (userId.isEmpty && employeeId <= 0)) {
-      bankSaveMessage =
-          "Employee details are unavailable. Reopen your profile and try again.";
+      Toast.error(
+        message:
+            "Employee details are unavailable. Reopen your profile and try again.",
+      );
       update();
       return;
     }
@@ -701,11 +736,19 @@ class ProfileController extends GetxController {
     update();
 
     try {
-      final response = await profileRepository.updateBank(
+      final hasImages =
+          panCardImageFile != null ||
+          aadharCardImageFile != null ||
+          bankPassbookImageFile != null;
+      Future<Map<String, dynamic>> saveBank() => profileRepository.updateBank(
         body,
         panCardImageFile: panCardImageFile,
         aadharCardImageFile: aadharCardImageFile,
+        bankPassbookImageFile: bankPassbookImageFile,
       );
+      final response = hasImages
+          ? await ImageUploadFlow.withLoader(saveBank)
+          : await saveBank();
       if (response['success'] != true) {
         _showBankSaveError(response);
         return;
@@ -720,6 +763,7 @@ class ProfileController extends GetxController {
             'id',
             'pan_img',
             'aadhar_img',
+            'bank_passbook_img',
             'created_at',
             'updated_at',
           ])
@@ -730,32 +774,42 @@ class ProfileController extends GetxController {
       panController.text = bank.panCard;
       panCardImageUrl = _bankDocumentUrl(bank.panImg);
       aadharCardImageUrl = _bankDocumentUrl(bank.aadharImg);
+      bankPassbookImageUrl = _bankDocumentUrl(bank.bankPassbookImg);
       panCardImageFile = null;
       aadharCardImageFile = null;
+      bankPassbookImageFile = null;
       isBankEditing = false;
-      bankSaveSucceeded = true;
-      bankSaveMessage = "Bank details saved.";
       try {
         await AppStorage.instance.setUserData(user);
       } catch (_) {
-        bankSaveMessage =
-            "Bank details were saved, but the local copy could not be updated.";
+        Toast.warning(
+          message:
+              "Bank details were saved. Reopen your profile to refresh the local copy.",
+        );
+        return;
       }
+      Toast.success(message: "Bank details saved.");
     } on DioException catch (error) {
       final code = error.response?.statusCode;
       if (code == 401 || code == 403) {
-        bankSaveMessage =
-            "You don’t have access to save these bank details. Sign in again or contact HR.";
+        Toast.error(
+          message:
+              "You don’t have access to save these bank details. Sign in again or contact HR.",
+        );
       } else if (code != null && code >= 400 && code < 500) {
         _showBankSaveError(error.response?.data);
       } else if (error.type == DioExceptionType.connectionError) {
-        bankSaveMessage =
-            "Couldn’t connect. Check your internet connection and try again.";
+        Toast.error(
+          message:
+              "Couldn’t connect. Check your internet connection and try again.",
+        );
       } else if (error.type == DioExceptionType.connectionTimeout ||
           error.type == DioExceptionType.sendTimeout ||
           error.type == DioExceptionType.receiveTimeout) {
-        bankSaveMessage =
-            "The request timed out. Check your saved bank details before retrying.";
+        Toast.error(
+          message:
+              "The request timed out. Check your saved bank details before retrying.",
+        );
       } else {
         _showBankSaveError(null);
       }
@@ -815,6 +869,7 @@ class ProfileController extends GetxController {
         'aadhar_card',
         'pan_img',
         'aadhar_img',
+        'bank_passbook_img',
       ]) {
         final fieldError = errors[key];
         final message = fieldError is List
@@ -828,13 +883,14 @@ class ProfileController extends GetxController {
     final message = response is Map
         ? (response['message'] ?? response['error'] ?? response['errormsg'])
         : null;
-    bankSaveMessage = message is String && message.trim().isNotEmpty
-        ? message.trim()
-        : bankFieldErrors.isNotEmpty
-        ? "Check the highlighted fields and try again."
-        : "Couldn’t save bank details. Try again.";
+    Toast.error(
+      message: message is String && message.trim().isNotEmpty
+          ? message.trim()
+          : bankFieldErrors.isNotEmpty
+          ? "Check the highlighted fields and try again."
+          : "Couldn’t save bank details. Try again.",
+    );
   }
-
   Future<void> updateFamily() async {
     Map<String, dynamic> body = {};
     Loader.showLoader();
@@ -844,6 +900,7 @@ class ProfileController extends GetxController {
 
       if (value['success'] == true) {
         final family = currentUser!.familyDetails.first;
+
 
         family.fatherName = fatherNameController.text;
 
@@ -878,6 +935,7 @@ class ProfileController extends GetxController {
       Get.offAll(AuthScreen(), binding: AuthBinding());
     }
   }
+
   String formatGender(String? gender) {
     switch (gender?.toUpperCase()) {
       case "ML":
@@ -893,5 +951,4 @@ class ProfileController extends GetxController {
         return gender ?? "-";
     }
   }
-
 }

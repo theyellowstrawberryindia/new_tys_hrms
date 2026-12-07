@@ -5,7 +5,6 @@
  *
  */
 
-
 import 'package:hrms_ys/app/shared/packages.dart';
 
 class Loader {
@@ -15,28 +14,7 @@ class Loader {
     if (_isLoading == false) {
       FocusManager.instance.primaryFocus?.unfocus();
       _isLoading = true;
-      Get.dialog(
-        PopScope(
-          canPop: false,
-          child: Center(
-            child: Stack(
-              children: [
-                Center(
-                  child: Image.asset( Get.isDarkMode? AssetPath.darkModeLoaderIcon : AssetPath.loaderIcon,width: 40),
-                ),
-                Center(
-                  child: SizedBox(
-                    width: 90,
-                    height: 90,
-                    child: CircularProgressIndicator(color: Get.isDarkMode? Colors.white : AppColor.kPrimaryColor,),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        barrierDismissible: false,
-      );
+      Get.dialog(const AppLoadingIndicator(), barrierDismissible: false);
     }
   }
 
@@ -45,5 +23,35 @@ class Loader {
       _isLoading = false;
       Get.back();
     }
+  }
+}
+
+class AppLoadingIndicator extends StatelessWidget {
+  const AppLoadingIndicator({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return PopScope(
+      canPop: false,
+      child: Center(
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Image.asset(
+              isDark ? AssetPath.darkModeLoaderIcon : AssetPath.loaderIcon,
+              width: 40,
+            ),
+            SizedBox(
+              width: 90,
+              height: 90,
+              child: CircularProgressIndicator(
+                color: isDark ? Colors.white : AppColor.kPrimaryColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

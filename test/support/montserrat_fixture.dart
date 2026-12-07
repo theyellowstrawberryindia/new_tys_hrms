@@ -10,6 +10,7 @@ Future<void> mockMontserrat(TestDefaultBinaryMessenger messenger) async {
           as Map<Object?, Object?>;
   const fontAssets = [
     'Montserrat-Regular.ttf',
+    'Montserrat-Medium.ttf',
     'Montserrat-SemiBold.ttf',
     'Montserrat-Bold.ttf',
   ];

@@ -5,6 +5,8 @@
  *
  */
 
+import 'package:image_picker/image_picker.dart';
+
 import '../controllers/profile_controller.dart';
 import '../../../shared/packages.dart';
 import '../../../shared/widgets/common_image_preview.dart';
@@ -19,8 +21,8 @@ class BankScreen extends GetView<ProfileController> {
     return GetBuilder<ProfileController>(
       builder: (controller) {
         final readOnly = !controller.isBankEditing || controller.isSavingBank;
+        final documentBusy = readOnly || controller.isPickingBankDocument;
         final errors = controller.bankFieldErrors;
-        final message = controller.bankSaveMessage;
 
         return ProfileDetailScreen(
           title: "Bank",
@@ -34,7 +36,8 @@ class BankScreen extends GetView<ProfileController> {
               ? "Edit"
               : "Add",
 
-          onEditSave: controller.isSavingBank
+          onEditSave:
+              controller.isSavingBank || controller.isPickingBankDocument
               ? null
               : () {
                   if (controller.isBankEditing) {
@@ -44,10 +47,6 @@ class BankScreen extends GetView<ProfileController> {
                   }
                 },
 
-          status: ProfileSaveStatus(
-            message: message,
-            succeeded: controller.bankSaveSucceeded,
-          ),
           fields: [
             ProfileDetailField(
               title: "Account Holder Name",
@@ -113,7 +112,12 @@ class BankScreen extends GetView<ProfileController> {
             ),
             if (controller.isBankEditing)
               TextButton.icon(
-                onPressed: readOnly ? null : controller.pickPanCardImage,
+                onPressed: documentBusy
+                    ? null
+                    : () => _chooseImageSource(
+                        context,
+                        controller.pickPanCardImage,
+                      ),
                 icon: const Icon(Icons.upload_file),
                 label: const Text("Upload PAN Card"),
               ),
@@ -139,7 +143,12 @@ class BankScreen extends GetView<ProfileController> {
 
             if (controller.isBankEditing)
               TextButton.icon(
-                onPressed: readOnly ? null : controller.pickAadharCardImage,
+                onPressed: documentBusy
+                    ? null
+                    : () => _chooseImageSource(
+                        context,
+                        controller.pickAadharCardImage,
+                      ),
                 icon: const Icon(Icons.upload_file),
                 label: const Text("Upload Aadhaar Card"),
               ),
@@ -148,9 +157,63 @@ class BankScreen extends GetView<ProfileController> {
                 error,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
+            documentPreview(
+              title: "Passbook or cancelled cheque",
+              imageUrl: controller.bankPassbookImageUrl,
+              localFile: controller.bankPassbookImageFile,
+              onPdfTap: () =>
+                  controller.openPdf(controller.bankPassbookImageUrl),
+              onImageTap: () {
+                final url = controller.bankPassbookImageUrl;
+                if (url.isNotEmpty) controller.openImage(url);
+              },
+            ),
+            if (controller.isBankEditing)
+              TextButton.icon(
+                onPressed: documentBusy
+                    ? null
+                    : () => _chooseImageSource(
+                        context,
+                        controller.pickBankPassbookImage,
+                      ),
+                icon: const Icon(Icons.upload_file),
+                label: const Text("Upload passbook or cheque"),
+              ),
+            if (errors['bank_passbook_img'] case final error?)
+              Text(
+                error,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
           ],
         );
       },
     );
+  }
+
+  Future<void> _chooseImageSource(
+    BuildContext context,
+    Future<void> Function(ImageSource) pick,
+  ) async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: Text("Take photo", style: AppTheme.textStyle()),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text("Choose from gallery", style: AppTheme.textStyle()),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source != null && context.mounted) await pick(source);
   }
 }

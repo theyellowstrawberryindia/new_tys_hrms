@@ -38,7 +38,7 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Camera access is required for attendance selfie.</string>
+	<string>Use the camera to take attendance selfies, profile photos, and bank document photos.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Use Face ID to verify attendance check-in and check-out.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
@@ -46,9 +46,9 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Location is required for office attendance for check-in and check-out</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>App uses photo library to upload a profile picture</string>
+	<string>Use your photo library for profile photos and bank document uploads.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>App uses photo library to upload a profile picture</string>
+	<string>Use your photo library for profile photos and bank document uploads.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

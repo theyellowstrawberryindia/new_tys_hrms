@@ -152,6 +152,32 @@ void main() {
       ],
     });
     await tester.pumpWidget(const GetMaterialApp(home: BankScreen()));
+    Future<void> pumpToastAnimation() async {
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    Future<void> dismissToast() async {
+      await tester.pump(const Duration(seconds: 3));
+      await pumpToastAnimation();
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> saveBank() async {
+      await dismissToast();
+      final save = controller.updateBank();
+      await tester.pump();
+      for (var attempt = 0; controller.isSavingBank && attempt < 100; attempt++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      expect(controller.isSavingBank, isFalse);
+      await save;
+      await pumpToastAnimation();
+    }
+
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
@@ -167,6 +193,7 @@ void main() {
     controller.branchController.text = 'Main';
     controller.panController.text = 'wrong';
     controller.aadharController.text = '123';
+    await dismissToast();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(
@@ -183,8 +210,7 @@ void main() {
       'success': true,
       'data': {'id': 9},
     };
-    await tester.runAsync(controller.updateBank);
-    await tester.pumpAndSettle();
+    await saveBank();
 
     final request = adapter.requests.single;
     expect(request.path, APIEndpoints.editBank);
@@ -200,6 +226,7 @@ void main() {
     expect(AppStorage.instance.getUserData().bankDetails.single.id, 9);
     expect(find.text('Bank details saved.'), findsOneWidget);
 
+    await dismissToast();
     await tester.tap(find.text('Edit'));
     await tester.pumpAndSettle();
     controller.branchController.text = 'Updated Branch';
@@ -209,38 +236,33 @@ void main() {
         'branch_name': ['Choose a registered branch.'],
       },
     };
-    await tester.runAsync(controller.updateBank);
-    await tester.pumpAndSettle();
+    await saveBank();
     expect(find.text('Choose a registered branch.'), findsOneWidget);
     expect(find.text('Save'), findsOneWidget);
     expect(controller.currentUser!.bankDetails.single.branchName, 'Main');
     expect(controller.branchController.text, 'Updated Branch');
 
     adapter.error = DioExceptionType.connectionError;
-    await tester.runAsync(controller.updateBank);
-    await tester.pumpAndSettle();
+    await saveBank();
     expect(find.textContaining('Couldn’t connect'), findsOneWidget);
     expect(controller.isSavingBank, isFalse);
 
     adapter.error = null;
     adapter.status = 200;
     adapter.response = {'success': false, 'message': 'Update was rejected.'};
-    await tester.runAsync(controller.updateBank);
-    await tester.pumpAndSettle();
+    await saveBank();
     expect(find.text('Update was rejected.'), findsOneWidget);
     expect(find.text('Save'), findsOneWidget);
 
     adapter.status = 500;
     adapter.response = {'message': 'Internal server details'};
-    await tester.runAsync(controller.updateBank);
-    await tester.pumpAndSettle();
+    await saveBank();
     expect(find.text('Couldn’t save bank details. Try again.'), findsOneWidget);
     expect(find.text('Internal server details'), findsNothing);
 
     adapter.status = 200;
     adapter.response = {'success': true};
-    await tester.runAsync(controller.updateBank);
-    await tester.pumpAndSettle();
+    await saveBank();
     final updated = controller.currentUser!.bankDetails.single;
     expect(updated.id, 9);
     expect(updated.branchName, 'Updated Branch');
@@ -249,6 +271,7 @@ void main() {
       'Updated Branch',
     );
     expect(find.text('Edit'), findsOneWidget);
+    await dismissToast();
   });
 
   test(
@@ -265,10 +288,15 @@ void main() {
         {'userid': '42'},
         panCardImageFile: fixture,
         aadharCardImageFile: fixture,
+        bankPassbookImageFile: fixture,
       );
 
       final form = adapter.requests.single.data as FormData;
-      expect(form.files.map((entry) => entry.key), ['pan_img', 'aadhar_img']);
+      expect(form.files.map((entry) => entry.key), [
+        'pan_img',
+        'aadhar_img',
+        'bank_passbook_img',
+      ]);
       expect(
         form.files.map((entry) => entry.value.filename),
         everyElement('test-document.jpg'),
