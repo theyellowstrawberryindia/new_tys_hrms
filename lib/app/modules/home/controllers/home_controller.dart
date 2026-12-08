@@ -966,11 +966,13 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
   /// GET USER  (returns false if the user was logged out as inactive)
   Future<bool> _getUser() async {
     bool inactive = false;
+    final token = AppStorage.getUserToken();
 
     try {
       Loader.showLoader();
 
       final value = await homeRepository.getUser();
+      if (isClosed || AppStorage.getUserToken() != token) return false;
 
       currentUser = CurrentUser.fromJson(value);
 
@@ -1036,9 +1038,10 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
 
     AppStorage.instance.clearAll();
 
-    Get.offAll(() => AuthScreen(), binding: AuthBinding());
-
-    Toast.error(message: "Your account is inactive. Please contact Admin. ");
+    Get.offAll(
+      () => const AuthScreen(accessMessage: "Your account is inactive. Please contact Admin."),
+      binding: AuthBinding(),
+    );
   }
 
   String getWorkedHours() {

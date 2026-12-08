@@ -28,8 +28,9 @@ widgets used by a single feature under that module's `widgets/` directory.
 
 ## Requirements
 
-Flutter 3.44+
-Dart 3.12+
+- Flutter 3.50.2 or later on the stable channel
+- Dart 3.14 or later, bundled with Flutter
+- JDK 17 for Android builds
 
 ## Setup
 

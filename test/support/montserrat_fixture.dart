@@ -1,5 +1,8 @@
+import 'dart:ui' show FontWeight;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 Future<void> mockMontserrat(TestDefaultBinaryMessenger messenger) async {
   const codec = StandardMessageCodec();
@@ -25,6 +28,14 @@ Future<void> mockMontserrat(TestDefaultBinaryMessenger messenger) async {
     if (fontAssets.contains(asset)) return font;
     return messenger.delegate.send('flutter/assets', message);
   });
+
+  // Finish font registration before mounting widgets that listen for changes.
+  await GoogleFonts.pendingFonts([
+    GoogleFonts.montserrat(),
+    GoogleFonts.montserrat(fontWeight: FontWeight.w500),
+    GoogleFonts.montserrat(fontWeight: FontWeight.w600),
+    GoogleFonts.montserrat(fontWeight: FontWeight.w700),
+  ]);
 }
 
 void clearMockMontserrat(TestDefaultBinaryMessenger messenger) {

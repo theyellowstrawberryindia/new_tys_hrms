@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart' hide FormData;
 import 'package:get_storage/get_storage.dart';
 import 'package:hrms_ys/app/core/configs/app_configs.dart';
+import 'package:hrms_ys/app/core/services/session_access.dart';
 import 'package:hrms_ys/app/core/utils/app_storage.dart';
 import 'package:hrms_ys/app/data/models/current_user.dart';
 import 'package:hrms_ys/app/data/network/api_client.dart';
@@ -15,8 +16,11 @@ import 'package:hrms_ys/app/data/network/api_endpoints.dart';
 import 'package:hrms_ys/app/data/network/header_interceptor.dart';
 import 'package:hrms_ys/app/modules/auth/controllers/auth_controller.dart';
 import 'package:hrms_ys/app/modules/auth/views/auth_screen.dart';
+import 'package:hrms_ys/app/modules/auth/views/session_access_gate.dart';
+import 'package:hrms_ys/app/modules/dashboard/controllers/dashboard_controller.dart';
 import 'package:hrms_ys/app/modules/attendance/widgets/biometric_attendance_setting.dart';
 import 'package:hrms_ys/app/modules/home/widgets/biometric_attendance_banner.dart';
+import 'package:hrms_ys/app/modules/dashboard/views/dashboard_screen.dart';
 import 'package:hrms_ys/app/modules/profile/controllers/education_controller.dart';
 import 'package:hrms_ys/app/modules/profile/controllers/profile_controller.dart';
 import 'package:hrms_ys/app/modules/profile/data/repositories/profile_repository.dart';
@@ -32,6 +36,18 @@ class _TestAuthController extends AuthController {
 
   @override
   void onReady() {}
+}
+
+class _RestoreSessionAccess extends SessionAccess {
+  bool unavailable = true;
+
+  @override
+  Future<CurrentUser> verify(String token) async {
+    expect(token, 'restored-token');
+    throw unavailable
+        ? SessionAccessFailure.unavailable
+        : SessionAccessFailure.inactive;
+  }
 }
 
 class _TestProfileController extends ProfileController {
@@ -120,6 +136,77 @@ void main() {
 
     expect(find.text('Please enter your Username/Work Email'), findsOneWidget);
     expect(find.text('Please enter your Password'), findsOneWidget);
+  });
+
+  testWidgets('restored sessions stay locked until account status is verified', (
+    tester,
+  ) async {
+    Get.put<AuthController>(_TestAuthController());
+    AppStorage.setUserToken('restored-token');
+    AppStorage.setIsLoggedIn(true);
+    final access = _RestoreSessionAccess();
+    await tester.pumpWidget(
+      GetMaterialApp(home: SplashScreen(sessionAccess: access)),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DashboardScreen), findsNothing);
+    expect(find.text('Retry'), findsOneWidget);
+
+    access.unavailable = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 650));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(DashboardScreen), findsNothing);
+    expect(find.byType(AuthScreen), findsOneWidget);
+    expect(find.byIcon(Icons.error_outline_rounded), findsOneWidget);
+    expect(find.text(SessionAccessFailure.inactive.message), findsOneWidget);
+    expect(AppStorage.isLoggedIn(), isFalse);
+    expect(AppStorage.getUserToken(), isEmpty);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('resuming locks an open session and signs out an inactive employee', (
+    tester,
+  ) async {
+    Get.put<AuthController>(_TestAuthController());
+    Get.lazyPut<DashboardController>(() => DashboardController());
+    AppStorage.setUserToken('restored-token');
+    AppStorage.setIsLoggedIn(true);
+    final access = _RestoreSessionAccess();
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        builder: (_, child) => SessionAccessGate(child: child!, access: access),
+        home: const Scaffold(body: Text('Protected screen')),
+      ),
+    );
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Protected screen').hitTestable(), findsNothing);
+    access.unavailable = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 650));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(AuthScreen), findsOneWidget);
+    expect(find.byIcon(Icons.error_outline_rounded), findsOneWidget);
+    expect(find.text(SessionAccessFailure.inactive.message), findsOneWidget);
+    expect(AppStorage.isLoggedIn(), isFalse);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox.shrink());
+    Get.delete<DashboardController>(force: true);
   });
 
   test('login rejects invalid email and passwords under eight characters', () {

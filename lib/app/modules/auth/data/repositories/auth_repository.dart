@@ -11,7 +11,7 @@ class AuthRepository {
 
   Future<dynamic> login(dynamic body) async {
     try {
-      final response = await ApiClient.client.post(APIEndpoints.login, body);
+      final response = await ApiClient.client.post(APIEndpoints.login, body, preserveErrors: true);
       return response;
     } catch (e) {
       return Future.error(e);

@@ -1,14 +1,22 @@
+import 'package:dio/dio.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:hrms_ys/app/core/core.dart';
 import 'package:hrms_ys/app/modules/dashboard/bindings/dashboard_binding.dart';
 import 'package:hrms_ys/app/modules/dashboard/views/dashboard_screen.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../../core/utils/app_storage.dart';
+import '../../../core/services/session_access.dart';
 import '../../../shared/packages.dart';
 import '../data/repositories/auth_repository.dart';
 
 class AuthController extends GetxController {
-  final authRepository = AuthRepository();
+  AuthController({AuthRepository? repository, SessionAccess? sessionAccess})
+    : authRepository = repository ?? AuthRepository(),
+      _sessionAccess = sessionAccess ?? SessionAccess.instance;
+
+  final AuthRepository authRepository;
+  final SessionAccess _sessionAccess;
+  bool _signingIn = false;
 
   final loginKey = GlobalKey<FormState>();
 
@@ -68,7 +76,6 @@ class AuthController extends GetxController {
   /// APP VERSION
   String appVersion = "";
 
-
   Future<void> loadAppVersion() async {
     final info = await PackageInfo.fromPlatform();
 
@@ -113,42 +120,56 @@ class AuthController extends GetxController {
   }
 
   /// LOGIN
-  void login() {
+  Future<void> login() async {
+    if (_signingIn || !(loginKey.currentState?.validate() ?? false)) return;
     FocusManager.instance.primaryFocus?.unfocus();
-
-    if (!loginKey.currentState!.validate()) {
-      return;
-    }
-
+    _signingIn = true;
     Loader.showLoader();
 
-    Map<String, dynamic> body = {
-      'email': emailController.text.trim(),
-      'password': passwordController.text.trim(),
-    };
+    String? error;
+    try {
+      final value = await authRepository.login({
+        'email': emailController.text.trim(),
+        'password': passwordController.text.trim(),
+      });
+      final data = value is Map ? value['data'] : null;
+      final token = data is Map ? data['token'] : null;
+      if (value is! Map ||
+          value['status_code'].toString() != '200' ||
+          token is! String ||
+          token.trim().isEmpty) {
+        error = _loginMessage(value);
+      } else {
+        await _sessionAccess.verify(token);
+        if (isClosed) return;
+        AppStorage.setUserToken(token);
+        AppStorage.setIsLoggedIn(true);
+      }
+    } on SessionAccessFailure catch (failure) {
+      error = failure.message;
+    } on DioException catch (failure) {
+      error = _loginMessage(failure.response?.data);
+    } catch (_) {
+      error = 'Couldn’t sign in. Try again.';
+    } finally {
+      _signingIn = false;
+      Loader.hideLoader();
+    }
 
-    authRepository
-        .login(body)
-        .then(
-          (value) {
-            Loader.hideLoader();
-            AppUtils.printMessage("TOKEN - ${value['data']['token']}");
+    if (isClosed) return;
+    if (error != null) {
+      Toast.error(message: error);
+    } else {
+      Get.offAll(() => const DashboardScreen(), binding: DashboardBinding());
+    }
+  }
 
-            if (value['status_code'] == 200) {
-
-              AppStorage.setIsLoggedIn(true);
-              AppStorage.setUserToken(value['data']['token']);
-              Get.offAll(()=> const DashboardScreen(), binding: DashboardBinding(),);
-
-            } else {
-              Toast.error(message: value['errormsg']);
-            }
-          },
-
-          onError: (e) {
-            Loader.hideLoader();
-            Toast.error(message: e);
-          },
-        );
+  String _loginMessage(Object? body) {
+    final message = body is Map
+        ? body['errormsg'] ?? body['message'] ?? body['error']
+        : null;
+    return message is String && message.trim().isNotEmpty
+        ? message
+        : 'Couldn’t sign in. Check your details and try again.';
   }
 }

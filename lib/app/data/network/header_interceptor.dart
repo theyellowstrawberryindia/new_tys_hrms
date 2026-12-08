@@ -16,8 +16,6 @@ import 'package:hrms_ys/app/modules/auth/views/auth_screen.dart';
 import '../../core/utils/app_storage.dart';
 
 
-bool isUnauthorized = false;
-bool _isHandling401 = false;
 
 class HeaderInterceptor extends Interceptor {
 
@@ -32,23 +30,19 @@ class HeaderInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) async {
-    final path = err.response?.realUri.path ?? '';
-
-    //if user only at login screen.
-    if (path.contains('/login')) {
-      return handler.next(err);
-    }
-
-
-    if (err.response?.statusCode == 401) {
-      _isHandling401 = true;
+    final path = err.requestOptions.uri.path;
+    final token = AppStorage.getUserToken();
+    final requestToken = err.requestOptions.headers[HttpHeaders.authorizationHeader];
+    if (!path.endsWith('/login') &&
+        err.response?.statusCode == 401 &&
+        AppStorage.isLoggedIn() &&
+        token.isNotEmpty &&
+        requestToken == 'Bearer $token') {
       AppStorage.instance.clearAll();
-      Get.deleteAll(force: true);
-
-      Future.delayed(const Duration(seconds: 1), () {
-        _isHandling401 = false;
-        Get.offAll(() => AuthScreen(), binding: AuthBinding());
-
+      Future<void>.delayed(Duration.zero, () {
+        if (!AppStorage.isLoggedIn()) {
+          Get.offAll(() => const AuthScreen(), binding: AuthBinding());
+        }
       });
     }
 

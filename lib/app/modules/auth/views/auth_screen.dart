@@ -12,8 +12,56 @@ import '../../../shared/widgets/common_button.dart';
 import '../../../shared/widgets/common_social_icon.dart';
 import '../../../shared/widgets/common_textfield.dart';
 
-class AuthScreen extends GetView<AuthController> {
-  const AuthScreen({super.key});
+class AuthScreen extends StatefulWidget {
+  const AuthScreen({this.accessMessage, super.key});
+
+  final String? accessMessage;
+
+  @override
+  State<AuthScreen> createState() => _AuthScreenState();
+}
+
+class _AuthScreenState extends State<AuthScreen> {
+  AuthController get controller => Get.find<AuthController>();
+
+  Animation<double>? _entrance;
+  bool _noticeScheduled = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.accessMessage == null || _noticeScheduled) return;
+
+    final entrance = ModalRoute.of(context)?.animation;
+    if (entrance != _entrance) {
+      _entrance?.removeStatusListener(_onEntranceStatus);
+      _entrance = entrance;
+      _entrance?.addStatusListener(_onEntranceStatus);
+    }
+    if (entrance == null || entrance.isCompleted) {
+      _onEntranceStatus(AnimationStatus.completed);
+    }
+  }
+
+  void _onEntranceStatus(AnimationStatus status) {
+    final message = widget.accessMessage;
+    if (status != AnimationStatus.completed ||
+        _noticeScheduled ||
+        message == null) {
+      return;
+    }
+    _noticeScheduled = true;
+    _entrance?.removeStatusListener(_onEntranceStatus);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Toast.error(message: message);
+    });
+  }
+
+  @override
+  void dispose() {
+    _entrance?.removeStatusListener(_onEntranceStatus);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

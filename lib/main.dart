@@ -3,6 +3,7 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:hrms_ys/app/shared/packages.dart';
 import 'package:hrms_ys/app/modules/splash/views/splash_screen.dart';
 import 'app/core/configs/app_configs.dart';
+import 'app/modules/auth/views/session_access_gate.dart';
 import 'app/core/firebase/firebase_message.dart';
 import 'app/core/firebase/firebase_options.dart';
 import 'app/core/services/notification_service.dart';
@@ -62,7 +63,8 @@ class MyApp extends StatelessWidget {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: ThemeMode.system,
-      home: SplashScreen(),
+      home: const SplashScreen(),
+      builder: (context, child) => SessionAccessGate(child: child!),
     );
   }
 }

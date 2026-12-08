@@ -7,11 +7,9 @@
 
 import '../constants/notification_label.dart';
 import '../utils/app_storage.dart';
-import '../../modules/dashboard/bindings/dashboard_binding.dart';
 import '../../modules/dashboard/controllers/dashboard_controller.dart';
 import '../../modules/updates/controllers/update_controller.dart';
 import '../../shared/packages.dart';
-import '../../modules/dashboard/views/dashboard_screen.dart';
 
 class NotificationPayloadHandler {
   NotificationPayloadHandler._();
@@ -23,7 +21,7 @@ class NotificationPayloadHandler {
   void handle(Map<String, dynamic> payload) {
     debugPrint("FCM DATA => $payload");
 
-    if (!AppStorage.isLoggedIn()) {
+    if (!AppStorage.isLoggedIn() || !Get.isRegistered<DashboardController>()) {
       AppStorage.instance.setValue("pending_notification", payload);
 
       return;
@@ -37,11 +35,13 @@ class NotificationPayloadHandler {
 
     Get.until((route) => route.isFirst);
 
-    if (!Get.isRegistered<DashboardController>()) {
-      Get.offAll(() => const DashboardScreen(), binding: DashboardBinding());
-    }
-
+    final token = AppStorage.getUserToken();
     Future.delayed(const Duration(milliseconds: 500), () {
+      if (!AppStorage.isLoggedIn() ||
+          AppStorage.getUserToken() != token ||
+          !Get.isRegistered<DashboardController>()) {
+        return;
+      }
       final dashboard = Get.find<DashboardController>();
 
       switch (label) {
