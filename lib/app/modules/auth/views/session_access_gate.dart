@@ -6,6 +6,7 @@ import '../../../shared/packages.dart';
 import '../../dashboard/controllers/dashboard_controller.dart';
 import '../bindings/auth_binding.dart';
 import 'auth_screen.dart';
+import 'session_verification_failure.dart';
 
 /// Covers every signed-in route while a resumed session is verified.
 class SessionAccessGate extends StatefulWidget {
@@ -85,7 +86,10 @@ class _SessionAccessGateState extends State<SessionAccessGate> {
 
   void _signOut({String? message}) {
     AppStorage.instance.clearAll();
-    Get.offAll(() => AuthScreen(accessMessage: message), binding: AuthBinding());
+    Get.offAll(
+      () => AuthScreen(accessMessage: message),
+      binding: AuthBinding(),
+    );
     setState(() {
       _blocked = false;
       _unavailable = false;
@@ -114,27 +118,9 @@ class _SessionAccessGateState extends State<SessionAccessGate> {
         if (_blocked)
           Material(
             child: _unavailable && !_checking
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            SessionAccessFailure.unavailable.message,
-                            textAlign: TextAlign.center,
-                          ),
-                          TextButton(
-                            onPressed: _verify,
-                            child: const Text('Retry'),
-                          ),
-                          TextButton(
-                            onPressed: _signOut,
-                            child: const Text('Sign out'),
-                          ),
-                        ],
-                      ),
-                    ),
+                ? SessionVerificationFailure(
+                    onRetry: _verify,
+                    onSignOut: _signOut,
                   )
                 : const Center(child: CircularProgressIndicator()),
           ),

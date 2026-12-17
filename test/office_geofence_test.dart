@@ -95,6 +95,7 @@ void main() {
     var requests = 0;
     messenger.setMockMethodCallHandler(locationChannel, (call) async {
       expect(call.method, 'getCurrentPosition');
+      expect(call.arguments['forceLocationManager'], requests.isOdd);
       requests++;
       return {
         'latitude': requests == 1 ? 19.0675 : 19.0667374,
@@ -123,6 +124,59 @@ void main() {
 
     expect(requests, 2);
     expect(fix?.latitude, 19.0667374);
+  });
+
+  test('attendance uses a newer office fix already received by Home', () async {
+    final calls = <String>[];
+    final now = DateTime.now();
+    mockLocation({
+      'getCurrentPosition': {
+        'latitude': 19.0675,
+        'longitude': 73.0082586,
+        'accuracy': 65.0,
+        'timestamp': now
+            .subtract(const Duration(seconds: 2))
+            .millisecondsSinceEpoch,
+      },
+    }, calls);
+    final streamed = Position.fromMap({
+      'latitude': 19.0667374,
+      'longitude': 73.0082586,
+      'accuracy': 10.0,
+      'timestamp': now.millisecondsSinceEpoch,
+    });
+
+    final fix = await LocationService.getAttendancePosition(
+      isInside: (position) => position.latitude == streamed.latitude,
+      latestStreamFix: () => streamed,
+    );
+
+    expect(fix, same(streamed));
+    expect(calls, ['getCurrentPosition']);
+  });
+
+  test('a single outside fix or repeated cached fix cannot show outside', () {
+    final confirmation = OfficeExitConfirmation();
+    final now = DateTime.utc(2026, 12, 17);
+    confirmation.observe(OfficeLocationStatus.outside, now);
+    confirmation.observe(OfficeLocationStatus.outside, now);
+    expect(confirmation.isConfirmed, isFalse);
+
+    confirmation.observe(
+      OfficeLocationStatus.outside,
+      now.add(const Duration(seconds: 2)),
+    );
+    expect(confirmation.isConfirmed, isTrue);
+
+    confirmation.observe(
+      OfficeLocationStatus.uncertain,
+      now.add(const Duration(seconds: 3)),
+    );
+    confirmation.observe(
+      OfficeLocationStatus.outside,
+      now.add(const Duration(seconds: 4)),
+    );
+    expect(confirmation.isConfirmed, isFalse);
   });
 
   test('allows a usable fix within the full configured radius', () {

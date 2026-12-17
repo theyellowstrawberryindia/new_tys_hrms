@@ -11,6 +11,7 @@ import '../../../shared/packages.dart';
 
 import '../../attendance/services/office_geofence.dart';
 import '../controllers/home_controller.dart';
+import '../widgets/attendance_help.dart';
 import '../widgets/attendance_location_card.dart';
 import '../widgets/biometric_attendance_banner.dart';
 import '../widgets/home_attendance_card.dart';
@@ -47,7 +48,16 @@ class HomeScreen extends GetView<HomeController> {
 
                   child: Column(
                     children: [
-                      const SizedBox(height: 40),
+                      AttendanceHelp(
+                        automaticCheckoutAvailable:
+                            controller.automaticCheckoutAvailable,
+                        checkedInEmployeeId:
+                            controller.isOfficeEmployee &&
+                                controller.isCheckedIn &&
+                                !controller.isCheckedOut
+                            ? controller.currentUser?.data.firstOrNull?.userid
+                            : null,
+                      ),
 
                       /// WELCOME
                       RichText(
@@ -126,13 +136,13 @@ class HomeScreen extends GetView<HomeController> {
 
                       /// CLOCK IN BUTTON
                       GestureDetector(
-                        onTapDown: (_) {
-                          controller.onButtonTapDown();
-                        },
+                        onTapDown: controller.checkoutLocked
+                            ? null
+                            : (_) => controller.onButtonTapDown(),
 
-                        onTapUp: (_) {
-                          controller.onButtonTapUp();
-                        },
+                        onTapUp: controller.checkoutLocked
+                            ? null
+                            : (_) => controller.onButtonTapUp(),
 
                         onTapCancel: controller.onButtonTapCancel,
 
@@ -201,7 +211,26 @@ class HomeScreen extends GetView<HomeController> {
                         ),
                       ),
 
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 8),
+
+                      if (controller.checkoutNotice case final notice?)
+                        HomeAttendanceCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                notice.title,
+                                style: AppTheme.textStyle(
+                                  weight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(notice.message, style: AppTheme.textStyle()),
+                            ],
+                          ),
+                        ),
+
+                      const SizedBox(height: 16),
 
                       AttendanceLocationCard(
                         message: controller.officeDistance,

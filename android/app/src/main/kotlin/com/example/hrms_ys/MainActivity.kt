@@ -14,6 +14,11 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger, OfficeExitGeofence.channel
+        ).setMethodCallHandler { call, result ->
+            OfficeExitGeofence.handle(this, call, result)
+        }
+        MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger, "com.tys.hrms/document_ocr"
         ).setMethodCallHandler { call, result ->
             if (call.method != "recognize") {

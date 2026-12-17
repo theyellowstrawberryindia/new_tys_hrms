@@ -42,7 +42,7 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>Use Face ID to verify attendance check-in and check-out.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Location is required for office attendance for check-in and check-out</string>
+	<string>Location verifies office attendance. With Always access, the app can also detect when you leave the office while your phone is locked.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Location is required for office attendance for check-in and check-out</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

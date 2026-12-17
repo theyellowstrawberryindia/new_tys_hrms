@@ -13,6 +13,7 @@ import 'package:hrms_ys/app/modules/dashboard/views/dashboard_screen.dart';
 import '../../../core/utils/app_storage.dart';
 import '../../../core/services/session_access.dart';
 import '../../auth/bindings/auth_binding.dart';
+import '../../auth/views/session_verification_failure.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({this.sessionAccess, super.key});
@@ -79,25 +80,9 @@ class _SplashScreenState extends State<SplashScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Center(
         child: _verificationUnavailable
-            ? Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      SessionAccessFailure.unavailable.message,
-                      textAlign: TextAlign.center,
-                    ),
-                    TextButton(
-                      onPressed: _restoreSession,
-                      child: const Text('Retry'),
-                    ),
-                    TextButton(
-                      onPressed: () => _showSignIn(clearSession: true),
-                      child: const Text('Sign out'),
-                    ),
-                  ],
-                ),
+            ? SessionVerificationFailure(
+                onRetry: _restoreSession,
+                onSignOut: () => _showSignIn(clearSession: true),
               )
             : TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0.5, end: 1.0),

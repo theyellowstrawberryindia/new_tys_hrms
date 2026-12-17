@@ -58,81 +58,63 @@ class AttendanceLocationCard extends StatelessWidget {
       child: HomeAttendanceCard(
         child: Column(
           children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: iconColor.withValues(alpha: .08),
-                border: Border.all(color: iconColor.withValues(alpha: .15)),
-              ),
-              alignment: Alignment.center,
-              child: isChecking && !needsSettings
-                  ? SizedBox.square(
-                      dimension: 20,
-                      child: ExcludeSemantics(
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: iconColor,
-                        ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (isChecking && !needsSettings)
+                  SizedBox.square(
+                    dimension: 16,
+                    child: ExcludeSemantics(
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: iconColor,
                       ),
-                    )
-                  : Icon(icon, color: iconColor, size: 22),
-            ),
-            const SizedBox(height: 8),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                isChecking && !needsSettings
-                    ? 'Verifying office location…'
-                    : message,
-                textAlign: TextAlign.center,
-                style: AppTheme.textStyle(
-                  context: context,
-                  weight: FontWeight.w700,
-                ),
-              ),
-            ),
-            if (radius != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Office radius: ${radius.round()} m',
-                textAlign: TextAlign.center,
-                style: AppTheme.textStyle(
-                  context: context,
-                  size: 12,
-                  weight: FontWeight.w600,
-                ),
-              ),
-              if (!needsSettings && !isChecking && estimate != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  "${estimate.recent ? 'Distance from office' : 'Last distance from office'}: "
-                  "${estimate.distance.round()} m",
-                  textAlign: TextAlign.center,
-                  style: AppTheme.textStyle(context: context, size: 12),
-                ),
-                const SizedBox(height: 6),
-                SizedBox(
-                  width: 160,
-                  child: ExcludeSemantics(
-                    child: LinearProgressIndicator(
-                      value: (estimate.distance / radius).clamp(0.0, 1.0),
-                      minHeight: 4,
-                      borderRadius: BorderRadius.circular(4),
-                      color: estimate.recent
-                          ? iconColor
-                          : AppColor.kGrayTextColor,
-                      backgroundColor: primaryIconColor.withValues(alpha: .15),
+                    ),
+                  )
+                else
+                  Icon(icon, color: iconColor, size: 18),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      isChecking && !needsSettings
+                          ? 'Checking location…'
+                          : message,
+                      textAlign: TextAlign.center,
+                      style: AppTheme.textStyle(
+                        context: context,
+                        weight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
               ],
+            ),
+            if (!needsSettings && !isChecking && radius != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                estimate == null
+                    ? 'Office radius: ${radius.round()} m'
+                    : "${estimate.recent ? 'Est.' : 'Last'} ${estimate.distance.round()} m"
+                          ' · ${radius.round()} m radius',
+                textAlign: TextAlign.center,
+                style: AppTheme.textStyle(
+                  context: context,
+                  size: 12,
+                  color: AppColor.kGrayTextColor,
+                ),
+              ),
             ],
-            if (!needsSettings && !isChecking && address.isNotEmpty) ...[
+            if (!needsSettings &&
+                !isChecking &&
+                status == OfficeLocationStatus.inside &&
+                address.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(
                 address,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: AppTheme.textStyle(
                   context: context,
@@ -160,7 +142,7 @@ class AttendanceLocationCard extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  needsSettings ? 'Open Location Settings' : 'Current Location',
+                  needsSettings ? 'Open Location Settings' : 'Retry location',
                   textAlign: TextAlign.center,
                 ),
               ),

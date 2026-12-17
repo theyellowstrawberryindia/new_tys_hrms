@@ -51,10 +51,6 @@ void main() {
     expect(find.text('Attendance location'), findsNothing);
     final cardCenter = tester.getCenter(find.byType(HomeAttendanceCard)).dx;
     expect(
-      tester.getCenter(find.byIcon(Icons.location_disabled_outlined)).dx,
-      closeTo(cardCenter, .01),
-    );
-    expect(
       tester.getCenter(find.byType(OutlinedButton)).dx,
       closeTo(cardCenter, .01),
     );
@@ -85,7 +81,7 @@ void main() {
     );
 
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.text('Verifying office location…'), findsOneWidget);
+    expect(find.text('Checking location…'), findsOneWidget);
     expect(find.text('Example office address'), findsNothing);
 
     await showCard(
@@ -101,14 +97,8 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('Within the office area'), findsOneWidget);
     expect(find.text('Example office address'), findsOneWidget);
-    expect(find.text('Office radius: 40 m'), findsOneWidget);
-    expect(find.text('Distance from office: 35 m'), findsOneWidget);
-    expect(
-      tester
-          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
-          .value,
-      closeTo(.875, .001),
-    );
+    expect(find.text('Est. 35 m · 40 m radius'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.text('Open Location Settings'), findsNothing);
   });
 
@@ -132,8 +122,8 @@ void main() {
         onRefreshLocation: () => refreshed = true,
       ),
     );
-    expect(find.text('Distance from office: 72 m'), findsOneWidget);
-    await tester.tap(find.text('Current Location'));
+    expect(find.text('Est. 72 m · 40 m radius'), findsOneWidget);
+    await tester.tap(find.text('Retry location'));
     expect(refreshed, isTrue);
 
     await showCard(
@@ -145,9 +135,8 @@ void main() {
         reading: (distance: 28, recent: true),
       ),
     );
-    expect(find.text('Office radius: 40 m'), findsOneWidget);
-    expect(find.text('Distance from office: 28 m'), findsOneWidget);
-    expect(find.text('Distance from office: 72 m'), findsNothing);
-    expect(find.text('Current Location'), findsNothing);
+    expect(find.text('Est. 28 m · 40 m radius'), findsOneWidget);
+    expect(find.text('Est. 72 m · 40 m radius'), findsNothing);
+    expect(find.text('Retry location'), findsNothing);
   });
 }

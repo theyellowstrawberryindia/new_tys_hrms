@@ -72,54 +72,29 @@ class CurrentUser {
   });
 
   factory CurrentUser.fromJson(Map<String, dynamic> json) => CurrentUser(
-    data: json["data"] == null
-        ? []
-        : List<Data>.from(json["data"].map((x) => Data.fromJson(x))),
-
-    professionalDetails: json["professionalDetails"] == null
-        ? []
-        : List<ProfessionalDetail>.from(
-      json["professionalDetails"].map(
-            (x) => ProfessionalDetail.fromJson(x),
-      ),
-    ),
-
-    personalDetails: json["personalDetails"] == null
-        ? []
-        : List<PersonalDetail>.from(
-      json["personalDetails"].map((x) => PersonalDetail.fromJson(x)),
-    ),
-
-    familyDetails: json["familyDetails"] == null
-        ? []
-        : List<FamilyDetail>.from(
-      json["familyDetails"].map((x) => FamilyDetail.fromJson(x)),
-    ),
-
-    bankDetails: json["bankDetails"] == null
-        ? []
-        : List<BankDetail>.from(
-      json["bankDetails"].map((x) => BankDetail.fromJson(x)),
-    ),
-
-    workExperience: (json["workExperience"] as List? ?? [])
-        .map((e) => WorkExperience.fromJson(Map<String, dynamic>.from(e)))
+    data: employeeRows(json['data']).map(Data.fromJson).toList(),
+    professionalDetails: _rows(json['professionalDetails'])
+        .map(ProfessionalDetail.fromJson)
         .toList(),
-
-    projects: (json["projects"] as List? ?? [])
-        .map((e) => Project.fromJson(Map<String, dynamic>.from(e)))
+    personalDetails: _rows(json['personalDetails'])
+        .map(PersonalDetail.fromJson)
         .toList(),
-
-    education: (json["education"] as List? ?? [])
-        .map((e) => Education.fromJson(Map<String, dynamic>.from(e)))
+    familyDetails: _rows(json['familyDetails']).map(FamilyDetail.fromJson).toList(),
+    bankDetails: _rows(json['bankDetails']).map(BankDetail.fromJson).toList(),
+    workExperience: _rows(json['workExperience'])
+        .map(WorkExperience.fromJson)
         .toList(),
-
-    policies: (json["policies"] as List? ?? [])
-        .map((e) => Policy.fromJson(Map<String, dynamic>.from(e)))
-        .toList(),
-
-    message: safeString(json["message"]),
+    projects: _rows(json['projects']).map(Project.fromJson).toList(),
+    education: _rows(json['education']).map(Education.fromJson).toList(),
+    policies: _rows(json['policies']).map(Policy.fromJson).toList(),
+    message: safeString(json['message']),
   );
+
+  static Iterable<Map<String, dynamic>> employeeRows(Object? value) =>
+      value is Map<String, dynamic> ? [value] : _rows(value);
+
+  static Iterable<Map<String, dynamic>> _rows(Object? value) =>
+      value is List ? value.whereType<Map<String, dynamic>>() : const [];
 
   Map<String, dynamic> toJson() => {
     "data": List<dynamic>.from(data.map((x) => x.toJson())),

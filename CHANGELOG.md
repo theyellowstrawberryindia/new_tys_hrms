@@ -7,3 +7,18 @@
 
 - Added a compact Home banner to enable biometric attendance and refined the Profile switch.
 - Hid **Apply Leave** in Attendance and Profile for employees on probation.
+
+## v4.0.10 (43)
+
+- Check-in uses a fresh Home location reading inside the 40 m office radius. On Android, approved office Wi-Fi can verify check-in when GPS is uncertain. A confirmed outside reading blocks check-in.
+- Improved GPS sampling and shortened the location messages. Home now requires separate reliable readings before displaying an outside result.
+- Added the attendance guide and a separate Home status strip showing when nine hours are complete, including lunch.
+- Simplified the branded account recovery screen and added a retry for temporary verification failures.
+- Added background office exit detection and offline checkout queuing. Automatic checkout remains disabled pending support on the existing attendance endpoint.
+
+## v4.0.11 (44)
+
+- Faster office check-in with improved GPS and an office Wi-Fi fallback.
+- A simpler location card with clearer messages and quick retry.
+- New attendance help and a Home status showing when your nine hours are complete.
+- A clearer recovery screen when the app can’t load your account.

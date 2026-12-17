@@ -7,6 +7,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 
@@ -40,19 +41,39 @@ class LocationService {
 
   static Future<Position?> getAttendancePosition({
     required bool Function(Position) isInside,
+    void Function(Position)? onRecentFix,
+    Position? Function()? latestStreamFix,
+    Duration timeLimit = const Duration(seconds: 8),
   }) async {
-    const timeLimit = Duration(seconds: 8);
     final elapsed = Stopwatch()..start();
     Position? bestRecentPosition;
+    DateTime? lastSampleAt;
+    final isAndroid = defaultTargetPlatform == TargetPlatform.android;
+    var attempt = 0;
     while (true) {
       final timeRemaining = timeLimit - elapsed.elapsed;
       if (timeRemaining <= Duration.zero) break;
       try {
-        final position = await Geolocator.getCurrentPosition(
+        const providerTimeout = Duration(seconds: 4);
+        final requestedFix = await Geolocator.getCurrentPosition(
           desiredAccuracy: LocationAccuracy.best,
-          timeLimit: timeRemaining,
+          forceAndroidLocationManager: isAndroid && (attempt++).isOdd,
+          timeLimit: isAndroid && timeRemaining > providerTimeout
+              ? providerTimeout
+              : timeRemaining,
         );
-        if (isRecentAttendanceFix(position, DateTime.now())) {
+        final now = DateTime.now();
+        final streamFix = latestStreamFix?.call();
+        final position =
+            streamFix != null &&
+                streamFix.timestamp.isAfter(requestedFix.timestamp) &&
+                isRecentAttendanceFix(streamFix, now)
+            ? streamFix
+            : requestedFix;
+        if (isRecentAttendanceFix(position, now) &&
+            (lastSampleAt?.isBefore(position.timestamp) ?? true)) {
+          lastSampleAt = position.timestamp;
+          onRecentFix?.call(position);
           // Indoor fixes can drift before accuracy stabilizes.
           if (isInside(position)) return position;
           final best = bestRecentPosition;
@@ -67,7 +88,15 @@ class LocationService {
           }
         }
       } on TimeoutException {
-        break;
+        final streamFix = latestStreamFix?.call();
+        if (streamFix != null &&
+            (lastSampleAt?.isBefore(streamFix.timestamp) ?? true) &&
+            isRecentAttendanceFix(streamFix, DateTime.now()) &&
+            isInside(streamFix)) {
+          onRecentFix?.call(streamFix);
+          return streamFix;
+        }
+        if (!isAndroid) break;
       }
       final remaining = timeLimit - elapsed.elapsed;
       const retryDelay = Duration(milliseconds: 500);

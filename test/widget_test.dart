@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart' hide FormData;
-import 'package:get_storage/get_storage.dart';
+import 'package:get_storage/get_storage.dart' hide Data;
 import 'package:hrms_ys/app/core/configs/app_configs.dart';
 import 'package:hrms_ys/app/core/services/session_access.dart';
 import 'package:hrms_ys/app/core/utils/app_storage.dart';
@@ -19,6 +19,7 @@ import 'package:hrms_ys/app/modules/auth/views/auth_screen.dart';
 import 'package:hrms_ys/app/modules/auth/views/session_access_gate.dart';
 import 'package:hrms_ys/app/modules/dashboard/controllers/dashboard_controller.dart';
 import 'package:hrms_ys/app/modules/attendance/widgets/biometric_attendance_setting.dart';
+import 'package:hrms_ys/app/modules/home/widgets/attendance_help.dart';
 import 'package:hrms_ys/app/modules/home/widgets/biometric_attendance_banner.dart';
 import 'package:hrms_ys/app/modules/dashboard/views/dashboard_screen.dart';
 import 'package:hrms_ys/app/modules/profile/controllers/education_controller.dart';
@@ -42,7 +43,7 @@ class _RestoreSessionAccess extends SessionAccess {
   bool unavailable = true;
 
   @override
-  Future<CurrentUser> verify(String token) async {
+  Future<Data> verify(String token) async {
     expect(token, 'restored-token');
     throw unavailable
         ? SessionAccessFailure.unavailable
@@ -207,6 +208,25 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox.shrink());
     Get.delete<DashboardController>(force: true);
+  });
+
+  testWidgets('attendance help can be reopened from the question mark', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: AttendanceHelp(automaticCheckoutAvailable: false),
+        ),
+      ),
+    );
+
+    for (var opening = 0; opening < 2; opening++) {
+      await tester.tap(find.byTooltip('Attendance help'));
+      await tester.pumpAndSettle();
+      expect(find.text('How attendance works'), findsOneWidget);
+      expect(find.textContaining('currently unavailable'), findsOneWidget);
+      await tester.tap(find.text('Got it'));
+      await tester.pumpAndSettle();
+    }
   });
 
   test('login rejects invalid email and passwords under eight characters', () {

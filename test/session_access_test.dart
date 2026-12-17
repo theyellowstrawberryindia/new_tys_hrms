@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hrms_ys/app/core/services/session_access.dart';
 import 'package:hrms_ys/app/data/network/api_endpoints.dart';
+import 'package:hrms_ys/app/data/models/current_user.dart';
 
 SessionAccess service(Object? body, {int status = 200}) {
   final dio = Dio()
@@ -41,9 +42,58 @@ void main() {
           {'userid': 42, 'status': status},
         ],
       });
-      expect((await access.verify('session-token')).data.single.userid, 42);
+      expect((await access.verify('session-token')).userid, 42);
     }
   });
+
+  test('account verification does not depend on profile sections', () async {
+    final body = <String, dynamic>{
+      'data': {'userid': 42, 'status': 0},
+      'professionalDetails': {},
+      'bankDetails': 'unavailable',
+    };
+    expect((await service(body).verify('session-token')).userid, 42);
+    expect(CurrentUser.fromJson(body).data.single.userid, 42);
+  });
+
+  test(
+    'retries a transient timeout and still checks the next account status',
+    () async {
+      var attempts = 0;
+      final dio = Dio()
+        ..interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              if (++attempts == 1) {
+                handler.reject(
+                  DioException(
+                    requestOptions: options,
+                    type: DioExceptionType.receiveTimeout,
+                  ),
+                );
+                return;
+              }
+              handler.resolve(
+                Response<Map<String, dynamic>>(
+                  requestOptions: options,
+                  data: {
+                    'data': [
+                      {'userid': 42, 'status': 1},
+                    ],
+                  },
+                ),
+              );
+            },
+          ),
+        );
+      addTearDown(dio.close);
+      await expectLater(
+        SessionAccess(dio: dio).verify('session-token'),
+        throwsA(SessionAccessFailure.inactive),
+      );
+      expect(attempts, 2);
+    },
+  );
 
   test(
     'rejects an inactive employee even when the API returns HTTP 200',

@@ -19,8 +19,11 @@ import 'package:intl/intl.dart';
 
 import '../../auth/views/auth_screen.dart';
 import '../../attendance/services/attendance_biometrics.dart';
+import '../../attendance/services/automatic_checkout.dart';
+import '../../attendance/services/background_office_exit.dart';
 import '../../attendance/services/attendance_profile_photo.dart';
 import '../../attendance/services/office_geofence.dart';
+import '../../attendance/services/office_wifi.dart';
 import '../../attendance/views/attendance_camera_screen.dart';
 import '../../../core/services/device_info_service.dart';
 import '../../../core/services/location_service.dart';
@@ -36,6 +39,171 @@ import '../data/repositories/home_repository.dart';
 import '../../profile/controllers/privacy_policy_controller.dart';
 
 class HomeController extends GetxController with GetTickerProviderStateMixin {
+  HomeController({AutomaticCheckout? automaticCheckout})
+    : _automaticCheckout = AutomaticCheckout.enabled ? automaticCheckout : null;
+
+  final AutomaticCheckout? _automaticCheckout;
+  bool get automaticCheckoutAvailable => _automaticCheckout != null;
+  Timer? _automaticCheckoutTimer;
+  bool _checkingAutomaticCheckout = false;
+
+  CheckoutSession? get _checkoutSession {
+    final employeeId = currentUser?.data.firstOrNull?.userid;
+    final attendanceId = todayAttendance?.id;
+    if (employeeId == null || employeeId <= 0 ||
+        attendanceId == null || attendanceId <= 0) {
+      return null;
+    }
+    return (employeeId: employeeId, attendanceId: attendanceId);
+  }
+
+  AutomaticCheckoutStatus? get _automaticCheckoutStatus {
+    final session = _checkoutSession;
+    return session == null ? null : _automaticCheckout?.status(session);
+  }
+
+  bool get checkoutLocked {
+    if (_automaticCheckout == null) return false;
+    final status = _automaticCheckoutStatus;
+    return isCheckedOut ||
+        status == AutomaticCheckoutStatus.pending ||
+        status == AutomaticCheckoutStatus.confirmed;
+  }
+
+  DateTime? get _attendanceCheckIn => AutomaticCheckout.parseCheckIn(
+    todayAttendance?.date ?? attendanceDate,
+    todayAttendance?.inTime,
+  );
+
+  ({String title, String message})? get checkoutNotice {
+    if (!isOfficeEmployee) return null;
+    final session = _checkoutSession;
+    final feature = _automaticCheckout;
+    final status = _automaticCheckoutStatus;
+    if (session != null && feature != null) {
+      final exit = feature.recordedExit(session);
+      if (status == AutomaticCheckoutStatus.pending) {
+        return (
+          title: 'Checkout pending sync',
+          message: exit == null
+              ? 'Checkout is saved on this phone and will sync when you’re back online.'
+              : 'Checkout at ${_formatOfficeTime(exit)} is saved on this phone and will sync when you’re back online.',
+        );
+      }
+      if (status == AutomaticCheckoutStatus.confirmed &&
+          feature.wasRecordedAutomatically(session)) {
+        return (
+          title: 'Automatic checkout complete',
+          message: exit == null
+              ? 'Your checkout was saved to attendance.'
+              : 'Checked out at ${_formatOfficeTime(exit)}.',
+        );
+      }
+      if (status == AutomaticCheckoutStatus.rejected && !isCheckedOut) {
+        return (
+          title: 'Checkout needs review',
+          message: 'The server couldn’t accept your automatic checkout. Contact Admin to correct your attendance.',
+        );
+      }
+      final deadline = feature.exitDeadline(session);
+      if (deadline != null && !isCheckedOut) {
+        return (
+          title: 'You’re outside the office',
+          message: 'If you’re still outside at ${_formatOfficeTime(deadline)}, we’ll confirm your exit and check you out. Returning sooner cancels it.',
+        );
+      }
+    }
+    return null;
+  }
+
+  String? get nineHourCompletionTime {
+    final checkIn = _attendanceCheckIn;
+    if (!isOfficeEmployee || checkIn == null || !isCheckedIn ||
+        isCheckedOut || checkoutNotice != null) {
+      return null;
+    }
+    return _formatOfficeTime(checkIn.add(AutomaticCheckout.requiredHours));
+  }
+
+  String _formatOfficeTime(DateTime time) =>
+      DateFormat('h:mm a').format(AutomaticCheckout.officeTime(time));
+
+  Future<void> _checkAutomaticCheckout() async {
+    final feature = _automaticCheckout;
+    final employeeId = currentUser?.data.firstOrNull?.userid;
+    if (feature == null || employeeId == null ||
+        !AppStorage.isLoggedIn() || isClosed || _checkingAutomaticCheckout) {
+      return;
+    }
+    _checkingAutomaticCheckout = true;
+    try {
+      await feature.ready;
+      if (isClosed) return;
+      final session = _checkoutSession;
+      final office = _officeLocation;
+      final checkedInAt = _attendanceCheckIn;
+      if (checkedInAt != null && session != null && office != null && isOfficeEmployee &&
+          isCheckedIn && !checkoutLocked && !isOpeningCamera) {
+        final boundaryEvent = await BackgroundOfficeExit.monitor(
+          employeeId: session.employeeId,
+          attendanceId: session.attendanceId,
+          checkedInAt: checkedInAt,
+          latitude: office.latitude,
+          longitude: office.longitude,
+        );
+        if (isClosed) return;
+        final position = await LocationService.getAttendancePosition(
+          isInside: (position) => _assessOfficePosition(position) ==
+              OfficeLocationStatus.inside,
+        );
+        if (position != null && !isClosed && _checkoutSession == session &&
+            !checkoutLocked && !isOpeningCamera &&
+            WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+          final status = assessOfficeLocation(
+            distance: _distanceFromOffice(position, office),
+            horizontalAccuracy: position.accuracy,
+            radius: AutomaticCheckout.exitRadius,
+          );
+          if (feature.shouldRemind(
+            session: session,
+            checkedInAt: checkedInAt,
+            location: status,
+            sampledAt: position.timestamp,
+          )) {
+            Toast.warning(message: 'Leaving for the day? Check out before you leave.');
+          }
+          if (await feature.observe(
+            session: session,
+            checkedInAt: checkedInAt,
+            location: status,
+            sampledAt: position.timestamp,
+            boundaryEvent: boundaryEvent,
+          ) && !isClosed) {
+            update();
+          }
+        }
+      }
+
+      if (checkoutLocked || !isCheckedIn || !isOfficeEmployee) {
+        await BackgroundOfficeExit.stop();
+      }
+      if (isClosed || !AppStorage.isLoggedIn()) return;
+      final result = await feature.sync(employeeId);
+      if (isClosed) return;
+      update();
+      if (result == AutomaticCheckoutStatus.confirmed) {
+        final response = await homeRepository.getTodaysAttendance();
+        if (!isClosed) updateAttendanceUI(response);
+      } else if (result == AutomaticCheckoutStatus.rejected) {
+        Toast.error(message: 'Automatic checkout needs review. Contact Admin.');
+      }
+    } on Exception catch (_) {
+      // A later location fix or sync attempt can recover.
+    } finally {
+      _checkingAutomaticCheckout = false;
+    }
+  }
+
   final homeRepository = HomeRepository();
   final _attendanceBiometrics = AttendanceBiometrics();
 
@@ -48,6 +216,7 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
   String currentAddress = "";
   LocationAccessStatus? locationSettingsTarget;
   OfficeLocationStatus? lastOfficeLocationStatus;
+  final _officeExitConfirmation = OfficeExitConfirmation();
   bool isVerifyingOfficeLocation = false;
   late final AppLifecycleListener _locationLifecycleListener;
   bool _refreshLocationAfterSettings = false;
@@ -163,13 +332,24 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
     _startClock();
 
     _locationLifecycleListener = AppLifecycleListener(
+      onPause: () => _automaticCheckout?.resetExit(),
       onResume: () {
+        unawaited(_checkAutomaticCheckout());
         if (!_refreshLocationAfterSettings || isClosed) return;
         _refreshLocationAfterSettings = false;
         unawaited(startLocationListener(requestPermission: false));
       },
     );
     startLocationListener();
+    if (_automaticCheckout == null) {
+      unawaited(BackgroundOfficeExit.stop());
+    } else {
+      _automaticCheckoutTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+        if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+          unawaited(_checkAutomaticCheckout());
+        }
+      });
+    }
 
     _initAnimations();
   }
@@ -270,7 +450,13 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
     _updateCurrentLocationState();
     try {
       final office = await homeRepository.getOffice();
-      if (!isClosed) _officeLocation = office;
+      if (!isClosed) {
+        if (_officeLocation?.latitude != office.latitude ||
+            _officeLocation?.longitude != office.longitude) {
+          _officeExitConfirmation.reset();
+        }
+        _officeLocation = office;
+      }
     } catch (_) {
       // Keep the last valid location until the server can be reached again.
       AppUtils.printMessage("Could not fetch office location");
@@ -363,7 +549,7 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
   }
 
   void onButtonTapDown() {
-    if (isButtonPressed) {
+    if (isButtonPressed || checkoutLocked) {
       return;
     }
 
@@ -408,6 +594,13 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
     currentDate = DateFormat("EEEE | MMM dd").format(now);
 
     validateAttendanceDay();
+
+    final position = currentPosition;
+    if (!isVerifyingOfficeLocation &&
+        lastOfficeLocationStatus == OfficeLocationStatus.inside &&
+        (position == null || !LocationService.isRecentAttendanceFix(position, now))) {
+      _updateCurrentLocationState();
+    }
 
     _updateLiveTotalHours();
 
@@ -490,9 +683,14 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
 
     totalHours = todayAttendance?.totalHours ?? "--:--";
 
-    isCheckedIn = checkInTime != "00:00:00" && checkInTime.isNotEmpty;
+    isCheckedIn = todayAttendance?.hasCheckIn ?? false;
 
-    isCheckedOut = checkOutTime != "00:00:00" && checkOutTime.isNotEmpty;
+    isCheckedOut = todayAttendance?.hasCheckOut ?? false;
+
+    if (isCheckedOut && automaticCheckoutAvailable) {
+      unawaited(BackgroundOfficeExit.stop());
+      _automaticCheckout?.resetExit();
+    }
 
     _updateLiveTotalHours();
 
@@ -554,6 +752,10 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
   }
 
   String get attendanceButtonText {
+    if (_automaticCheckoutStatus == AutomaticCheckoutStatus.pending) {
+      return "Checkout pending sync";
+    }
+    if (checkoutLocked) return "Checked out";
     if (!isCheckedIn) {
       return "Check-in";
     }
@@ -594,6 +796,7 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
             return;
           }
           currentPosition = position;
+          _observeOfficeFix(position);
           _updateCurrentLocationState();
           unawaited(_updateDisplayedAddress(position));
         },
@@ -641,7 +844,10 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
     await _verifyOfficePosition(showMessage: false);
   }
 
-  Future<Position?> _verifyOfficePosition({bool showMessage = true}) async {
+  Future<Position?> _verifyOfficePosition({
+    bool showMessage = true,
+    bool reuseRecentFix = false,
+  }) async {
     if (isVerifyingOfficeLocation || isClosed) return null;
     isVerifyingOfficeLocation = true;
     update();
@@ -650,7 +856,7 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
       if (_officeLocation == null) await _loadOfficeLocation();
       if (isClosed) return null;
       if (_officeLocation == null) {
-        if (showMessage) Toast.error(message: "Office location is unavailable. Try again.");
+        if (showMessage) Toast.error(message: "Office location unavailable.");
         return null;
       }
 
@@ -663,22 +869,32 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
       }
 
       locationSettingsTarget = null;
-      officeDistance = "Verifying office location…";
+      final latest = currentPosition;
+      if (reuseRecentFix &&
+          latest != null &&
+          _assessOfficePosition(latest) == OfficeLocationStatus.inside) {
+        _updateCurrentLocationState();
+        return latest;
+      }
+      officeDistance = "Checking location…";
       update();
 
       final position = await LocationService.getAttendancePosition(
         isInside: (position) =>
             _assessOfficePosition(position) == OfficeLocationStatus.inside,
+        onRecentFix: _observeOfficeFix,
+        latestStreamFix: () => currentPosition,
+        timeLimit: const Duration(seconds: 12),
       );
       if (isClosed) return null;
       if (position == null) {
-        const message = "No recent location was available. Try again.";
+        const message = "No recent GPS reading.";
         _locationUnavailable(message);
         if (showMessage) Toast.error(message: message);
         return null;
       }
 
-      final status = _assessOfficePosition(position);
+      final status = _officeStatusForDisplay(position);
       AppUtils.printMessage(
         "Office location: distance ${_distanceFromOffice(position, _officeLocation!).toStringAsFixed(0)} m, "
         "reported accuracy ${position.accuracy} m, "
@@ -694,14 +910,17 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
 
       if (showMessage) {
         final failure = status == OfficeLocationStatus.outside
-            ? "You’re outside the office area. "
-                  "Move within ${officeRadius.round()} m and try again."
+            ? "Move closer to the office."
             : _uncertainOfficeLocationMessage(position);
-        Toast.error(message: failure);
+        if (status == OfficeLocationStatus.outside) {
+          Toast.error(message: failure);
+        } else {
+          Toast.warning(message: failure);
+        }
       }
       return null;
     } catch (_) {
-      const message = "Unable to verify your location. Try again.";
+      const message = "Couldn’t verify location.";
       _locationUnavailable(message);
       if (showMessage && !isClosed) Toast.error(message: message);
       return null;
@@ -729,7 +948,7 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
   /// CREATE ATTENDANCE
 
   Future<void> createAttendance() async {
-    if (isOpeningCamera || isVerifyingOfficeLocation) {
+    if (checkoutLocked || isOpeningCamera || isVerifyingOfficeLocation) {
       return;
     }
 
@@ -744,10 +963,43 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
       }
 
       final requiresOfficeLocation = isOfficeEmployee;
-      final cameraPosition = requiresOfficeLocation
-          ? await _verifyOfficePosition()
-          : currentPosition;
-      if (isClosed || (requiresOfficeLocation && cameraPosition == null)) return;
+      final checkingIn = !isCheckedIn;
+      var displayedPosition = currentPosition;
+      var verifiedWithWifi = false;
+      if (checkingIn && requiresOfficeLocation) {
+        // Use the verified 40 m GPS reading first. Office Wi-Fi is a fallback
+        // for uncertain GPS. Check for a newer outside fix after reading Wi-Fi.
+        var status = displayedPosition == null
+            ? OfficeLocationStatus.uncertain
+            : _officeStatusForDisplay(displayedPosition);
+        if (status == OfficeLocationStatus.uncertain &&
+            locationSettingsTarget == null && _officeLocation != null) {
+          verifiedWithWifi = await OfficeWifi.isConnected();
+          if (isClosed) return;
+          displayedPosition = currentPosition;
+          status = displayedPosition == null
+              ? OfficeLocationStatus.uncertain
+              : _officeStatusForDisplay(displayedPosition);
+        }
+        if (locationSettingsTarget != null ||
+            (status != OfficeLocationStatus.inside &&
+                (status != OfficeLocationStatus.uncertain || !verifiedWithWifi))) {
+          _updateCurrentLocationState();
+          Toast.warning(message: 'Tap Retry location before checking in.');
+          return;
+        }
+        if (displayedPosition != null &&
+            !LocationService.isRecentAttendanceFix(displayedPosition, DateTime.now())) {
+          displayedPosition = null;
+        }
+      }
+      final cameraPosition = requiresOfficeLocation && !checkingIn
+          ? await _verifyOfficePosition(reuseRecentFix: true)
+          : displayedPosition;
+      if (isClosed ||
+          (requiresOfficeLocation && cameraPosition == null && !verifiedWithWifi)) {
+        return;
+      }
 
       /// CHECK-OUT CONFIRMATION
       if (shouldShowCheckoutConfirmation) {
@@ -790,10 +1042,13 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
         if (image == null || isClosed) return;
       }
 
-      final attendancePosition = requiresOfficeLocation
-          ? await _verifyOfficePosition()
+      final attendancePosition = checkingIn
+          ? cameraPosition
+          : requiresOfficeLocation
+          ? await _verifyOfficePosition(reuseRecentFix: true)
           : currentPosition;
-      if (isClosed || (requiresOfficeLocation && attendancePosition == null)) {
+      if (isClosed ||
+          (requiresOfficeLocation && attendancePosition == null && !verifiedWithWifi)) {
         return;
       }
       final attendanceAddress = identical(cameraPosition, attendancePosition)
@@ -899,6 +1154,23 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
     );
   }
 
+  void _observeOfficeFix(Position position) {
+    if (isClosed || !isOfficeEmployee || _officeLocation == null) return;
+    _officeExitConfirmation.observe(
+      _assessOfficePosition(position),
+      position.timestamp,
+    );
+  }
+
+  OfficeLocationStatus _officeStatusForDisplay(Position position) {
+    final status = _assessOfficePosition(position);
+    if (status == OfficeLocationStatus.outside &&
+        !_officeExitConfirmation.isConfirmed) {
+      return OfficeLocationStatus.uncertain;
+    }
+    return status;
+  }
+
   double _distanceFromOffice(Position position, OfficeLocation office) =>
       LocationService.calculateDistance(
         startLatitude: position.latitude,
@@ -910,16 +1182,16 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
   String _uncertainOfficeLocationMessage(Position? position) {
     if (position == null ||
         !LocationService.isRecentAttendanceFix(position, DateTime.now())) {
-      return "Waiting for a recent location";
+      return "Waiting for GPS…";
     }
     final office = _officeLocation;
     if (office != null &&
         position.accuracy > 0 &&
         position.accuracy <= officeRadius &&
         _distanceFromOffice(position, office) > officeRadius) {
-      return "Near the office boundary. Move closer and try again.";
+      return "Location uncertain.";
     }
-    return "Location accuracy is too low. Try again near an entrance or window.";
+    return "Weak GPS signal.";
   }
 
   ({double distance, bool recent})? get officeLocationReading {
@@ -939,7 +1211,7 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
     final position = currentPosition;
     final status = position == null
         ? OfficeLocationStatus.uncertain
-        : _assessOfficePosition(position);
+        : _officeStatusForDisplay(position);
     lastOfficeLocationStatus = isOfficeEmployee ? status : null;
     isInsideOfficeRadius = isOfficeEmployee && status == OfficeLocationStatus.inside;
     canClockIn = isUserLoaded && (!isOfficeEmployee || isInsideOfficeRadius);
@@ -951,7 +1223,7 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
     } else if (_officeLocation == null) {
       officeDistance = _isLoadingOfficeLocation
           ? "Loading office location…"
-          : "Office location is unavailable. Try again.";
+          : "Office location unavailable.";
     } else {
       officeDistance = switch (status) {
         OfficeLocationStatus.inside => "Within the office area",
@@ -1107,6 +1379,8 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
   @override
   void onClose() {
     _locationLifecycleListener.dispose();
+    _automaticCheckoutTimer?.cancel();
+    if (automaticCheckoutAvailable) unawaited(BackgroundOfficeExit.stop());
     timer?.cancel();
 
     positionStream?.cancel();
