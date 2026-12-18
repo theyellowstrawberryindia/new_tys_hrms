@@ -1,8 +1,12 @@
 import 'dart:async';
 
+import '../../../core/services/notification_service.dart';
 import '../../../core/services/session_access.dart';
 import '../../../core/utils/app_storage.dart';
 import '../../../shared/packages.dart';
+import '../../attendance/services/attendance_reminder_service.dart';
+import '../../attendance/services/attendance_reminder_inbox.dart';
+import '../../updates/controllers/update_controller.dart';
 import '../../dashboard/controllers/dashboard_controller.dart';
 import '../bindings/auth_binding.dart';
 import 'auth_screen.dart';
@@ -30,9 +34,15 @@ class _SessionAccessGateState extends State<SessionAccessGate> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: () => _verify(block: true));
+    _lifecycle = AppLifecycleListener(onResume: () {
+      AttendanceReminderInbox.instance.refresh();
+      unawaited(NotificationService.service.refreshDeliveredBadge());
+      unawaited(_verify(block: true));
+    });
     _timer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        AttendanceReminderInbox.instance.refresh();
+        unawaited(NotificationService.service.refreshDeliveredBadge());
         unawaited(_verify());
       }
     });
@@ -55,10 +65,17 @@ class _SessionAccessGateState extends State<SessionAccessGate> {
     try {
       await (widget.access ?? SessionAccess.instance).verify(token);
       if (!_isCurrent(token)) return;
+      final shouldRefreshReminders = _blocked;
       setState(() {
         _blocked = false;
         _unavailable = false;
       });
+      if (shouldRefreshReminders) {
+        unawaited(AttendanceReminderService.instance.refresh());
+        if (Get.isRegistered<UpdateController>()) {
+          unawaited(Get.find<UpdateController>().getNotifications());
+        }
+      }
     } on SessionAccessFailure catch (failure) {
       if (!_isCurrent(token)) return;
       if (failure == SessionAccessFailure.unavailable) {

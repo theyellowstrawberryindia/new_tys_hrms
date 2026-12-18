@@ -38,6 +38,15 @@ class AppStorage {
     return _storage.read(StorageKey.isLoggedIn) ?? false;
   }
 
+  void listenForSignOut(void Function() callback) {
+    var wasLoggedIn = isLoggedIn();
+    _storage.listen(() {
+      final loggedIn = isLoggedIn();
+      if (wasLoggedIn && !loggedIn) callback();
+      wasLoggedIn = loggedIn;
+    });
+  }
+
   static void setUserToken(String value) {
     _storage.write(StorageKey.accessToken, value);
   }

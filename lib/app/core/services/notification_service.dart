@@ -9,6 +9,7 @@ import 'dart:math';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../firebase/notification_payload_handler.dart';
+import '../utils/app_storage.dart';
 import '../../shared/packages.dart';
 
 class NotificationService {
@@ -19,6 +20,36 @@ class NotificationService {
   static NotificationService get service => _service;
 
   final flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
+  final hasDeliveredNotifications = false.obs;
+  int _badgeRequest = 0;
+
+  Future<void> refreshDeliveredBadge() async {
+    if (!Platform.isAndroid && !Platform.isIOS) return;
+    final request = ++_badgeRequest;
+    if (!AppStorage.isLoggedIn()) {
+      hasDeliveredNotifications.value = false;
+      return;
+    }
+    final token = AppStorage.getUserToken();
+    try {
+      final notifications = await flutterLocalNotificationsPlugin
+          .getActiveNotifications();
+      if (request == _badgeRequest && _isCurrent(token)) {
+        hasDeliveredNotifications.value = notifications.isNotEmpty;
+      }
+    } catch (error) {
+      debugPrint('Delivered notification check failed: ${error.runtimeType}');
+    }
+  }
+
+  void markDelivered(String token) {
+    if (!_isCurrent(token)) return;
+    ++_badgeRequest;
+    hasDeliveredNotifications.value = true;
+  }
+
+  bool _isCurrent(String token) =>
+      AppStorage.isLoggedIn() && AppStorage.getUserToken() == token;
 
   ///Android
   final androidPlatformChannelSpecifics = const AndroidNotificationDetails(
@@ -57,15 +88,28 @@ class NotificationService {
       const AndroidInitializationSettings('@mipmap/ic_launcher');
 
   Future<bool?> init() async {
+    AppStorage.instance.listenForSignOut(() {
+      ++_badgeRequest;
+      hasDeliveredNotifications.value = false;
+    });
     InitializationSettings initializationSettings = InitializationSettings(
       android: _initializationSettingsAndroid,
       iOS: _initializationSettingsIOS,
     );
 
-    return await flutterLocalNotificationsPlugin.initialize(
+    final initialized = await flutterLocalNotificationsPlugin.initialize(
       settings: initializationSettings,
       onDidReceiveNotificationResponse: selectNotification,
     );
+    if (Platform.isAndroid || Platform.isIOS) {
+      final launch = await flutterLocalNotificationsPlugin
+          .getNotificationAppLaunchDetails();
+      final payload = launch?.notificationResponse?.payload;
+      if (launch?.didNotificationLaunchApp == true && payload != null) {
+        await handleActions(payload);
+      }
+    }
+    return initialized;
   }
 
   Future<bool> permission() async {
@@ -87,6 +131,7 @@ class NotificationService {
   }
 
   void show({String title = '', String body = '', String? data}) async {
+    final token = AppStorage.getUserToken();
     try {
       final platformChannelSpecifics = NotificationDetails(
         android: androidPlatformChannelSpecifics,
@@ -99,6 +144,7 @@ class NotificationService {
         notificationDetails: platformChannelSpecifics,
         payload: '$data',
       );
+      markDelivered(token);
     } catch (_) {}
   }
 
@@ -117,14 +163,6 @@ class NotificationService {
   Future<void> handleActions(String payload) async {
     try {
       final Map<String, dynamic> map = jsonDecode(payload);
-
-      debugPrint("========================");
-
-      debugPrint("Notification Payload");
-
-      print(map);
-
-      debugPrint("========================");
 
       NotificationPayloadHandler.instance.handle(map);
     } catch (e) {

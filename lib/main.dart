@@ -7,12 +7,15 @@ import 'app/modules/auth/views/session_access_gate.dart';
 import 'app/core/firebase/firebase_message.dart';
 import 'app/core/firebase/firebase_options.dart';
 import 'app/core/services/notification_service.dart';
+import 'app/modules/attendance/services/attendance_reminder_service.dart';
+import 'app/modules/attendance/services/attendance_reminder_inbox.dart';
 import 'package:firebase_core/firebase_core.dart' show Firebase;
 
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await GetStorage.init(AppConfig.appStorageName);
+  await AttendanceReminderInbox.instance.initialize();
 
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
@@ -20,6 +23,7 @@ Future<void> main() async {
 
   // Local, no network — safe to await directly.
   await NotificationService.service.init();
+  AttendanceReminderService.instance.initialize();
 
   // Network-dependent — must never block or crash app startup.
   unawaited(_initFirebaseMessaging());

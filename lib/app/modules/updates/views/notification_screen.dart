@@ -7,6 +7,9 @@
 
 import 'package:intl/intl.dart';
 
+import '../../../core/firebase/notification_payload_handler.dart';
+import '../../attendance/services/attendance_reminder_inbox.dart';
+import '../../attendance/services/attendance_reminder_service.dart';
 import '../controllers/update_controller.dart';
 import '../../../shared/packages.dart';
 import '../../../shared/widgets/common_app_bar.dart';
@@ -14,26 +17,40 @@ import '../../../shared/widgets/common_app_bar.dart';
 class NotificationScreen extends GetView<UpdateController> {
   final bool showAppBar;
 
-  const NotificationScreen({super.key,this.showAppBar = false});
+  const NotificationScreen({super.key, this.showAppBar = false});
 
   @override
   Widget build(BuildContext context) {
-
     final valueColor = Theme.of(context).colorScheme.onSurface;
 
     final body = GetBuilder<UpdateController>(
-      builder: (controller) {
+      builder: (controller) => Obx(() {
+        final reminders = AttendanceReminderInbox.instance.visible;
         return RefreshIndicator(
-          onRefresh: controller.refreshUpdates,
+          onRefresh: () async {
+            await Future.wait([
+              controller.refreshUpdates(),
+              AttendanceReminderService.instance.refresh(),
+            ]);
+          },
           child: ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
 
-            padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              0,
+              16,
+              MediaQuery.paddingOf(context).bottom,
+            ),
 
-            itemCount: controller.notificationList.length,
+            itemCount: reminders.length + controller.notificationList.length,
 
             itemBuilder: (context, index) {
-              final item = controller.notificationList[index];
+              if (index < reminders.length) {
+                return _ReminderTile(entry: reminders[index]);
+              }
+              final item =
+                  controller.notificationList[index - reminders.length];
 
               return InkWell(
                 onTap: () {
@@ -45,9 +62,7 @@ class NotificationScreen extends GetView<UpdateController> {
 
                   decoration: BoxDecoration(
                     border: Border(
-                      bottom: BorderSide(
-                        color: AppColor.kBorderColor,
-                      ),
+                      bottom: BorderSide(color: AppColor.kBorderColor),
                     ),
                   ),
 
@@ -125,7 +140,7 @@ class NotificationScreen extends GetView<UpdateController> {
             },
           ),
         );
-      },
+      }),
     );
 
     if (!showAppBar) {
@@ -133,12 +148,9 @@ class NotificationScreen extends GetView<UpdateController> {
     }
 
     return Scaffold(
-      appBar: const CommonAppBar(
-        title: "Notifications",
-      ),
+      appBar: const CommonAppBar(title: "Notifications"),
       body: body,
     );
-
   }
 
   Color _iconColor(String? label) {
@@ -161,7 +173,7 @@ class NotificationScreen extends GetView<UpdateController> {
       case "LV":
         return Icons.arrow_outward_rounded;
       case "RG":
-      // return Icons.edit_calendar_outlined;
+        // return Icons.edit_calendar_outlined;
         return Icons.refresh_outlined;
       case "BD":
         return Icons.cake_outlined;
@@ -192,11 +204,6 @@ class NotificationScreen extends GetView<UpdateController> {
     return "Notification";
   }
 
-  String _capitalize(String? value) {
-    if (value == null || value.isEmpty) return "";
-    return value[0].toUpperCase() + value.substring(1).toLowerCase();
-  }
-
   String _formatDate(String? date) {
     if (date == null || date.isEmpty) {
       return "-";
@@ -205,11 +212,71 @@ class NotificationScreen extends GetView<UpdateController> {
     try {
       final parsed = DateTime.parse(date);
 
-      return DateFormat(
-        "MMM dd, yyyy",
-      ).format(parsed);
+      return DateFormat("MMM dd, yyyy").format(parsed);
     } catch (_) {
       return date;
     }
+  }
+}
+
+class _ReminderTile extends StatelessWidget {
+  const _ReminderTile({required this.entry});
+
+  final AttendanceReminderEntry entry;
+
+  Future<void> _clear() async {
+    try {
+      if (await AttendanceReminderInbox.instance.clear(
+        entry.employee,
+        entry.key,
+      )) {
+        await AttendanceReminderService.instance.dismissSystemNotification(
+          entry.key,
+        );
+      }
+    } catch (_) {
+      Toast.error(message: 'Couldn’t clear the reminder. Try again.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final period = entry.type == AttendanceReminderType.monthEnd
+        ? DateFormat('MMMM yyyy').format(entry.date)
+        : DateFormat('d MMM yyyy').format(entry.date);
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColor.kBorderColor)),
+      ),
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(
+          Icons.event_note_outlined,
+          color: theme.colorScheme.primary,
+        ),
+        title: Text(
+          entry.title,
+          style: AppTheme.textStyle(
+            size: 14,
+            weight: entry.isRead ? FontWeight.w500 : FontWeight.w700,
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
+        subtitle: Text(
+          '$period · ${entry.body}',
+          style: AppTheme.textStyle(
+            size: 12,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        trailing: IconButton(
+          tooltip: 'Clear ${entry.title.toLowerCase()} reminder',
+          icon: const Icon(Icons.close, size: 18),
+          onPressed: _clear,
+        ),
+        onTap: () => NotificationPayloadHandler.instance.handle(entry.payload),
+      ),
+    );
   }
 }

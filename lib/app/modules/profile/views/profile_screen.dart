@@ -14,12 +14,14 @@ import '../../../shared/packages.dart';
 import '../../../shared/widgets/common_social_icon.dart';
 import '../../../shared/widgets/common_svg_icon.dart';
 
+import '../../../shared/widgets/scroll_aware_app_bar_scaffold.dart';
+
 class ProfileScreen extends GetView<ProfileController> {
   const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return ScrollAwareAppBarScaffold(
       appBar: CommonAppBar(title: "Profile", showBackButton: false),
       body: GetBuilder<ProfileController>(
         builder: (controller) {

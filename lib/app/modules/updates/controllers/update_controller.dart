@@ -23,6 +23,8 @@ class UpdateController extends GetxController {
 
   List<UpdateItem> notificationList = [];
 
+  Future<void>? _notificationRequest;
+
   final PageController pageController = PageController();
 
   bool _loaded = false;
@@ -49,7 +51,10 @@ class UpdateController extends GetxController {
 
 
   Future<void> loadData() async {
-    if (_loaded) return;
+    if (_loaded) {
+      await getNotifications();
+      return;
+    }
 
     _loaded = true;
 
@@ -64,7 +69,6 @@ class UpdateController extends GetxController {
     try {
       approvalList.clear();
       holidayList.clear();
-      notificationList.clear();
 
       update();
 
@@ -126,25 +130,26 @@ class UpdateController extends GetxController {
     );
   }
 
-  Future<void> getNotifications() async {
-    Loader.showLoader();
+  Future<void> getNotifications() =>
+      _notificationRequest ??= _fetchNotifications().whenComplete(() {
+        _notificationRequest = null;
+      });
 
-    updateRepository.getApprovals().then(
-          (value) {
-        Loader.hideLoader();
+  Future<void> _fetchNotifications() async {
+    try {
+      final response = await updateRepository.getNotifications();
+      if (isClosed || response['success'] == false) return;
+      final records = response['data'];
+      if (records is! List) return;
 
-        notificationList = (value['data'] as List)
-            .map((e) => UpdateItem.fromJson(e))
-            .toList();
-
-        update();
-      },
-      onError: (e) {
-        Loader.hideLoader();
-
-        Toast.error(message: e);
-      },
-    );
+      notificationList = records
+          .whereType<Map<String, dynamic>>()
+          .map(UpdateItem.fromJson)
+          .toList();
+      update();
+    } catch (error) {
+      debugPrint('Notification refresh failed: ${error.runtimeType}');
+    }
   }
 
   Future<void> getHolidays() async {

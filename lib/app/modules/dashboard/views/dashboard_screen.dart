@@ -1,4 +1,5 @@
 import '../../../shared/packages.dart';
+import '../../../shared/widgets/scroll_aware_app_bar_scaffold.dart';
 import '../../home/controllers/home_controller.dart';
 import '../../home/views/home_screen.dart';
 import '../controllers/dashboard_controller.dart';
@@ -74,7 +75,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
           extendBody: true,
           body: NotificationListener<ScrollNotification>(
             onNotification: (notification) => _handleScroll(notification, tab),
-            child: IndexedStack(index: tab, children: controller.screens),
+            child: IndexedStack(
+              index: tab,
+              children: [
+                for (var index = 0; index < controller.screens.length; index++)
+                  ScrollAppBarActivity(
+                    active: index == tab,
+                    child: controller.screens[index],
+                  ),
+              ],
+            ),
           ),
           bottomNavigationBar: Column(
             mainAxisSize: MainAxisSize.min,

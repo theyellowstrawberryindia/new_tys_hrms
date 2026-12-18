@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:hrms_ys/app/core/services/notification_service.dart';
 import 'package:hrms_ys/app/modules/dashboard/controllers/dashboard_controller.dart';
 import 'package:hrms_ys/app/modules/dashboard/views/dashboard_screen.dart';
 import 'package:hrms_ys/app/modules/dashboard/widgets/common_bottom_bar.dart';
 import 'package:hrms_ys/app/modules/dashboard/widgets/app_update_ribbon.dart';
+import 'package:hrms_ys/app/modules/updates/controllers/update_controller.dart';
+import 'package:hrms_ys/app/modules/updates/data/models/update_item_model.dart';
 import 'package:hrms_ys/app/shared/theme/app_theme.dart';
 
 import 'support/montserrat_fixture.dart';
@@ -86,6 +89,35 @@ void main() {
     await tester.runAsync(() => GoogleFonts.pendingFonts());
     await tester.pumpAndSettle();
   }
+
+  testWidgets('Notification badge reflects pending and delivered items', (
+    tester,
+  ) async {
+    await showDashboard(tester);
+    final badge = find.byKey(const ValueKey('notification badge'));
+    expect(badge, findsNothing);
+
+    final updates = Get.find<UpdateController>();
+    updates.notificationList = [UpdateItem(id: 1)];
+    updates.update();
+    await tester.pumpAndSettle();
+    expect(badge, findsOneWidget);
+
+    updates.notificationList = [];
+    updates.update();
+    await tester.pumpAndSettle();
+    expect(badge, findsNothing);
+
+    final delivered = NotificationService.service.hasDeliveredNotifications;
+    addTearDown(() => delivered.value = false);
+    delivered.value = true;
+    await tester.pumpAndSettle();
+    expect(badge, findsOneWidget);
+
+    delivered.value = false;
+    await tester.pumpAndSettle();
+    expect(badge, findsNothing);
+  });
 
   testWidgets(
     'only the selected tab slides and press feedback is transparent',

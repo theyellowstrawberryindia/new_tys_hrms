@@ -15,6 +15,8 @@ import 'holiday_screen.dart';
 import 'notification_screen.dart';
 
 
+import '../../../shared/widgets/scroll_aware_app_bar_scaffold.dart';
+
 class UpdateScreen extends GetView<UpdateController> {
   const UpdateScreen({super.key});
 
@@ -22,7 +24,8 @@ class UpdateScreen extends GetView<UpdateController> {
   Widget build(BuildContext context) {
     return GetBuilder<UpdateController>(
       builder: (controller) {
-        return Scaffold(
+        return ScrollAwareAppBarScaffold(
+          scrollPage: controller.selectedTab,
           appBar: CommonAppBar(title: "Updates", showBackButton: false,),
           body: Column(
             children: [

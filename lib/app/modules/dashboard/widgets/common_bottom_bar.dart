@@ -1,7 +1,10 @@
 import 'dart:ui' show ImageFilter;
 
+import '../../../core/services/notification_service.dart';
+import '../../attendance/services/attendance_reminder_inbox.dart';
 import '../../../shared/packages.dart';
 import '../../../shared/widgets/common_svg_icon.dart';
+import '../../updates/controllers/update_controller.dart';
 import '../controllers/dashboard_controller.dart';
 import 'app_update_ribbon.dart';
 
@@ -166,11 +169,37 @@ class CommonBottomBar extends StatelessWidget {
         ? navTheme.selectedItemColor ?? AppTheme.iconColor(context)
         : navTheme.unselectedItemColor ?? AppColor.kGrayTextColor;
 
-    final icon = CommonSvgIcon(
+    final glyph = CommonSvgIcon(
       asset: iconPath,
       size: compact ? 21 : 24,
       color: color,
     );
+    final icon = index == 2
+        ? GetBuilder<UpdateController>(
+            autoRemove: false,
+            builder: (updates) => Obx(() {
+              final delivered =
+                  NotificationService.service.hasDeliveredNotifications.value;
+              final unreadReminder = AttendanceReminderInbox.instance.visible
+                  .any((reminder) => !reminder.isRead);
+              if (updates.notificationList.isEmpty &&
+                  !delivered &&
+                  !unreadReminder) {
+                return glyph;
+              }
+              return Semantics(
+                label: 'Notifications available',
+                child: Badge(
+                  key: const ValueKey('notification badge'),
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  smallSize: 8,
+                  offset: const Offset(2, -2),
+                  child: glyph,
+                ),
+              );
+            }),
+          )
+        : glyph;
 
     return Expanded(
       child: Semantics(
@@ -184,7 +213,18 @@ class CommonBottomBar extends StatelessWidget {
                 ? Theme.of(context).colorScheme.primary.withValues(alpha: .12)
                 : Colors.transparent,
           ),
-          onTap: () => controller.changeTab(index),
+          onTap: () async {
+            await controller.changeTab(index);
+            if (index != 2 ||
+                !Get.isRegistered<UpdateController>() ||
+                AttendanceReminderInbox.instance.visible.isEmpty) {
+              return;
+            }
+            final updates = Get.find<UpdateController>();
+            if (updates.selectedTab != 2 && updates.pageController.hasClients) {
+              updates.changeTab(2);
+            }
+          },
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
             child: Column(
@@ -202,9 +242,8 @@ class CommonBottomBar extends StatelessWidget {
                           transformHitTests: false,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.primary.withValues(alpha: .16),
+                              color: Theme.of(context).colorScheme.primary
+                                  .withValues(alpha: .16),
                               borderRadius: const BorderRadius.all(
                                 Radius.circular(18),
                               ),

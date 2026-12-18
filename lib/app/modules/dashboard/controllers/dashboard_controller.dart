@@ -10,6 +10,9 @@ import 'package:hrms_ys/app/modules/home/controllers/home_controller.dart';
 import 'package:hrms_ys/app/modules/profile/controllers/profile_controller.dart';
 import 'package:hrms_ys/app/modules/updates/controllers/update_controller.dart';
 
+import '../../../core/firebase/notification_payload_handler.dart';
+import '../../../core/services/notification_service.dart';
+import '../../attendance/services/attendance_reminder_service.dart';
 import '../../../core/services/app_update_service.dart';
 import '../../../core/utils/app_storage.dart';
 import '../../../shared/packages.dart';
@@ -49,6 +52,12 @@ class DashboardController extends GetxController
   void onReady() {
     super.onReady();
     unawaited(_checkForUpdate());
+    NotificationPayloadHandler.instance.openPendingAttendanceReminder();
+    unawaited(AttendanceReminderService.instance.refresh());
+    if (AppStorage.isLoggedIn()) {
+      unawaited(NotificationService.service.refreshDeliveredBadge());
+      unawaited(Get.find<UpdateController>().getNotifications());
+    }
   }
 
   Future<void> _checkForUpdate() async {
@@ -87,13 +96,33 @@ class DashboardController extends GetxController
     const ProfileScreen(),
   ];
 
-  Future<void> changeTab(int index) async {
-    if (selectedIndex == index) return;
+  Future<void> changeTab(int index) => _changeTab(index);
 
-    selectedIconSlideOffset = index > selectedIndex ? -.20 : .20;
-    selectedIndex = index;
-    navAnimationController.forward(from: 0);
-    update();
+  Future<void> openAttendanceReminder(
+    DateTime period, {
+    int? day,
+    int? attendanceId,
+  }) => _changeTab(
+    1,
+    attendancePeriod: period,
+    attendanceDay: day,
+    attendanceId: attendanceId,
+  );
+
+  Future<void> _changeTab(
+    int index, {
+    DateTime? attendancePeriod,
+    int? attendanceDay,
+    int? attendanceId,
+  }) async {
+    if (selectedIndex == index && attendancePeriod == null) return;
+
+    if (selectedIndex != index) {
+      selectedIconSlideOffset = index > selectedIndex ? -.20 : .20;
+      selectedIndex = index;
+      navAnimationController.forward(from: 0);
+      update();
+    }
 
     switch (index) {
       case 0:
@@ -101,7 +130,11 @@ class DashboardController extends GetxController
         break;
 
       case 1:
-        Get.find<AttendanceController>().refreshAttendance();
+        await Get.find<AttendanceController>().refreshAttendance(
+          period: attendancePeriod,
+          day: attendanceDay,
+          attendanceId: attendanceId,
+        );
         break;
 
       case 2:

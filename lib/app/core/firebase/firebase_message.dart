@@ -3,11 +3,14 @@
  *  Copyright (c) 2025 . All rights reserved.
  */
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:developer' as NotificationLogger;
 import 'package:flutter/foundation.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:get/get.dart';
 
+import '../../modules/updates/controllers/update_controller.dart';
 import '../utils/app_storage.dart';
 import '../services/notification_service.dart';
 import 'notification_payload_handler.dart';
@@ -73,6 +76,9 @@ class AppFirebaseMessage {
 
     //To listen to messages whilst your application is in the foreground, listen to the onMessage stream.
     FirebaseMessaging.onMessage.listen((event) {
+      if (AppStorage.isLoggedIn() && Get.isRegistered<UpdateController>()) {
+        unawaited(Get.find<UpdateController>().getNotifications());
+      }
 
       NotificationLogger.log(
         "Foreground => ${event.data}",

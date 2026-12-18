@@ -5,6 +5,8 @@
  *
  */
 
+import 'package:hrms_ys/app/modules/attendance/services/attendance_reminder_service.dart';
+
 import 'dart:io';
 import 'package:hrms_ys/app/modules/attendance/data/repositories/regularize_repository.dart';
 import 'package:image_picker/image_picker.dart';
@@ -241,7 +243,9 @@ class RegularizeController extends GetxController {
             if (value['success'] == true) {
               ///REFRESH ATTENDANCE LIST
               final attendanceController = Get.find<AttendanceController>();
-              attendanceController.refreshAttendance();
+              attendanceController.refreshAttendance().then((_) {
+                AttendanceReminderService.instance.refresh();
+              });
 
               Get.back();
 

@@ -22,3 +22,10 @@
 - A simpler location card with clearer messages and quick retry.
 - New attendance help and a Home status showing when your nine hours are complete.
 - A clearer recovery screen when the app can’t load your account.
+
+## v4.0.12 (46)
+
+- Added missed-attendance and month-end reminders. Reminders stay in Notifications until cleared. Tapping one marks it as read and opens the relevant attendance record, date, or month.
+- Added late-mark reminders showing how many late marks remain before loss of pay applies. Three late marks are allowed per calendar month. Loss of pay applies from the fourth, regardless of leave balance.
+- Added a badge to the bottom-bar Notification icon for pending notifications, delivered pushes, and unread reminders.
+- The top App Bar on Profile, Notifications, and Attendance hides when you swipe up and returns when you swipe down.

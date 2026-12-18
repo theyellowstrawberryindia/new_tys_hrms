@@ -12,6 +12,8 @@ import '../widgets/attendance_list_item.dart';
 import '../widgets/attendance_month_header.dart';
 import '../widgets/attendance_summary_card.dart';
 
+import '../../../shared/widgets/scroll_aware_app_bar_scaffold.dart';
+
 class AttendanceScreen extends StatelessWidget {
   const AttendanceScreen({super.key});
 
@@ -19,7 +21,7 @@ class AttendanceScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetBuilder<AttendanceController>(
       builder: (controller) {
-        return Scaffold(
+        return ScrollAwareAppBarScaffold(
           appBar: CommonAppBar(
             title: "Attendance",
             showBackButton: false,
@@ -109,6 +111,12 @@ class AttendanceScreen extends StatelessWidget {
                     )
                   else ...[
                     AttendanceSummaryCard(controller: controller),
+
+                    if (controller.reminderDay case final day?)
+                      TextButton(
+                        onPressed: controller.clearReminderDay,
+                        child: Text('Day $day · Show full month'),
+                      ),
 
                     const SizedBox(height: 20),
 

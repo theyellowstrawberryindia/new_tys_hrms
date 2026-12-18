@@ -5,6 +5,8 @@
  *
  */
 
+import 'package:hrms_ys/app/modules/attendance/services/attendance_reminder_service.dart';
+
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 
@@ -237,7 +239,9 @@ class ApplyLeaveController extends GetxController {
         if (value['success'] == true) {
           ///REFRESH ATTENDANCE LIST
           final attendanceController = Get.find<AttendanceController>();
-          attendanceController.refreshAttendance();
+          attendanceController.refreshAttendance().then((_) {
+            AttendanceReminderService.instance.refresh();
+          });
 
           Get.back();
           Toast.success(message: value['message']);

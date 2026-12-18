@@ -55,6 +55,9 @@ class AttendanceController extends GetxController {
   List<AttendanceData> filteredAttendanceList = [];
 
   AttendanceFilter selectedFilter = AttendanceFilter.all;
+  int? reminderDay;
+  int? _reminderAttendanceId;
+  int _historyRequest = 0;
 
   final List<String> months = [
     "January",
@@ -94,6 +97,8 @@ class AttendanceController extends GetxController {
   }
 
   void changeMonth(int month) {
+    reminderDay = null;
+    _reminderAttendanceId = null;
     selectedMonth = month;
 
     update();
@@ -104,6 +109,8 @@ class AttendanceController extends GetxController {
   }
 
   void changeYear(int year) {
+    reminderDay = null;
+    _reminderAttendanceId = null;
     selectedYear = year;
 
     update();
@@ -176,12 +183,19 @@ class AttendanceController extends GetxController {
 
 
   ///REFRESH
-  Future<void> refreshAttendance() async {
-    selectedYear = DateTime.now().year;
+  Future<void> refreshAttendance({
+    DateTime? period,
+    int? day,
+    int? attendanceId,
+  }) async {
+    final target = period ?? DateTime.now();
+    selectedYear = target.year;
+    selectedMonth = target.month;
+    reminderDay = day;
+    _reminderAttendanceId = attendanceId;
 
-    selectedMonth = DateTime.now().month;
-
-    attendanceList.clear();
+    attendanceList = [];
+    filteredAttendanceList = [];
 
     update();
 
@@ -190,12 +204,19 @@ class AttendanceController extends GetxController {
     });
 
     await Future.delayed(const Duration(milliseconds: 300));
+    if (!isClosed) await getAttendanceHistory();
+  }
 
-    getAttendanceHistory();
+  void clearReminderDay() {
+    reminderDay = null;
+    _reminderAttendanceId = null;
+    filteredAttendanceList = List.of(attendanceList);
+    update();
   }
 
   ///GET ATTENDANCE
-  void getAttendanceHistory() {
+  Future<void> getAttendanceHistory() async {
+    final request = ++_historyRequest;
 
     Loader.showLoader();
 
@@ -203,17 +224,23 @@ class AttendanceController extends GetxController {
       'year': selectedYear,
       'month': selectedMonthName,
     };
-    attendanceRepository
+    await attendanceRepository
         .getAttendance(body)
         .then(
           (value) {
+            if (request != _historyRequest) return;
             Loader.hideLoader();
+            if (isClosed) return;
 
             attendanceResponse = AttendanceListResponse.fromJson(value);
 
             attendanceList = attendanceResponse?.data ?? [];
 
-            filteredAttendanceList = List.from(attendanceList);
+            filteredAttendanceList = recordsForReminder(
+              attendanceList,
+              attendanceId: _reminderAttendanceId,
+              day: reminderDay,
+            );
             selectedFilter = AttendanceFilter.all;
 
             final summary = attendanceResponse?.attendanceCount;
@@ -235,11 +262,26 @@ class AttendanceController extends GetxController {
             update();
           },
           onError: (e) {
+            if (request != _historyRequest) return;
             Loader.hideLoader();
-
-            Toast.error(message: e);
+            if (!isClosed) Toast.error(message: e);
           },
         );
+  }
+
+  static List<AttendanceData> recordsForReminder(
+    List<AttendanceData> records, {
+    int? attendanceId,
+    int? day,
+  }) {
+    if (attendanceId != null && attendanceId > 0) {
+      final match = records.where((row) => row.id == attendanceId).firstOrNull;
+      if (match != null) return [match];
+    }
+    if (day == null) return List.of(records);
+    return records
+        .where((row) => DateTime.tryParse(row.attDate ?? '')?.day == day)
+        .toList();
   }
 
   Future<UpdateItem?> findApprovalForAttendance(String? attDate) async {
@@ -272,6 +314,8 @@ class AttendanceController extends GetxController {
     return null;
   }
   void filterAttendance(AttendanceFilter filter) {
+    reminderDay = null;
+    _reminderAttendanceId = null;
 
     /// Toggle
     if (selectedFilter == filter) {

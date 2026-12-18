@@ -103,7 +103,7 @@ class AttendanceData {
   AttendanceData.fromJson(
       Map<String, dynamic> json) {
 
-    id = json['id'];
+    id = int.tryParse(json['id']?.toString() ?? '');
 
     userid = json['userid'];
 
@@ -129,7 +129,7 @@ class AttendanceData {
 
     totalHours = json['total_hours'];
 
-    isLate = json['is_late'];
+    isLate = int.tryParse(json['is_late']?.toString() ?? '');
 
     currentAddress =
     json['current_address'];
