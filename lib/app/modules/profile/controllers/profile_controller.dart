@@ -4,6 +4,9 @@
  *  Last modified 25/05/26, 2:37 pm
  *
  */
+import '../../../shared/widgets/glass_bottom_sheet.dart';
+import '../../../shared/widgets/glass_surface.dart';
+
 import 'package:dio/dio.dart';
 import 'package:hrms_ys/app/core/utils/app_storage.dart';
 import 'package:hrms_ys/app/modules/auth/bindings/auth_binding.dart';
@@ -20,7 +23,9 @@ import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../shared/packages.dart';
+
 import 'dart:io';
+
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/configs/app_configs.dart';
@@ -150,14 +155,12 @@ class ProfileController extends GetxController {
   @override
   void onReady() {
     super.onReady();
-
   }
 
   Future<void> loadData() async {
     if (_loaded) return;
     _loaded = true;
     loadCurrentUser();
-
   }
 
   void loadCurrentUser() {
@@ -212,8 +215,8 @@ class ProfileController extends GetxController {
     skillsController.text = professional?.skills ?? "";
 
     if (professional?.joiningDate != null) {
-      joiningDateController.text =
-          DateFormat('dd MMM yyyy').format(professional!.joiningDate!);
+      joiningDateController.text = DateFormat('dd MMM yyyy')
+          .format(professional!.joiningDate!);
     } else {
       joiningDateController.clear();
     }
@@ -237,7 +240,7 @@ class ProfileController extends GetxController {
     personalEmailController.text = "NA";
 
     addressController.text =
-    "${personal?.address} ${personal?.address2} ${personal?.city} ${personal?.state}";
+        "${personal?.address} ${personal?.address2} ${personal?.city} ${personal?.state}";
 
     /// BANK
 
@@ -272,49 +275,54 @@ class ProfileController extends GetxController {
     update();
   }
 
-  void changeProfilePhoto() {
-    Get.bottomSheet(
-      Container(
-        padding: const EdgeInsets.all(20),
-
-        decoration: BoxDecoration(
-          color: Theme.of(Get.context!).colorScheme.surface,
-
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-
-        child: Material(
-          type: MaterialType.transparency,
-          child: Wrap(
+  Future<void> changeProfilePhoto() async {
+    final context = Get.context;
+    if (context == null) return;
+    final source = await showGlassBottomSheet<ImageSource>(
+      context: context,
+      builder: (context) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.camera_alt),
-
-                title: Text("Camera", style: AppTheme.textStyle()),
-
-                onTap: () {
-                  Get.back();
-
-                  pickProfileImage(ImageSource.camera);
-                },
+                leading: GlassIconTile(
+                  size: 32,
+                  child: Icon(
+                    Icons.camera_alt,
+                    color: AppTheme.iconColor(context),
+                    size: 18,
+                  ),
+                ),
+                title: Text(
+                  "Camera",
+                  style: AppTheme.textStyle(context: context),
+                ),
+                onTap: () => Navigator.of(context).pop(ImageSource.camera),
               ),
-
               ListTile(
-                leading: const Icon(Icons.photo),
-
-                title: Text("Gallery", style: AppTheme.textStyle()),
-
-                onTap: () {
-                  Get.back();
-
-                  pickProfileImage(ImageSource.gallery);
-                },
+                leading: GlassIconTile(
+                  size: 32,
+                  child: Icon(
+                    Icons.photo,
+                    color: AppTheme.iconColor(context),
+                    size: 18,
+                  ),
+                ),
+                title: Text(
+                  "Gallery",
+                  style: AppTheme.textStyle(context: context),
+                ),
+                onTap: () => Navigator.of(context).pop(ImageSource.gallery),
               ),
             ],
           ),
         ),
       ),
     );
+    if (source != null && !isClosed) await pickProfileImage(source);
   }
 
   Future<void> pickProfileImage(ImageSource source) async {
@@ -377,11 +385,7 @@ class ProfileController extends GetxController {
   void openImage(String url) {
     if (url.isEmpty) return;
 
-    Get.to(
-          () => FullImagePreviewScreen(
-        imageUrl: url,
-      ),
-    );
+    Get.to(() => FullImagePreviewScreen(imageUrl: url));
   }
 
   void enableContactEdit() {
@@ -446,8 +450,9 @@ class ProfileController extends GetxController {
     Get.to(() => const FamilyScreen());
   }
 
-  bool get canApplyLeave =>
-      LeaveEligibility.canApply(currentUser ?? AppStorage.instance.getUserData());
+  bool get canApplyLeave => LeaveEligibility.canApply(
+    currentUser ?? AppStorage.instance.getUserData(),
+  );
 
   void openApplyLeave() {
     if (!canApplyLeave) return;
@@ -462,14 +467,15 @@ class ProfileController extends GetxController {
     loadCurrentUser();
 
     Get.to(
-          () => const EducationDetailsScreen(),
+      () => const EducationDetailsScreen(),
       binding: EducationDetailsBinding(),
-    );  }
+    );
+  }
 
   void openProject() {
     loadCurrentUser();
     Get.to(
-          () => const ProjectDetailsScreen(),
+      () => const ProjectDetailsScreen(),
 
       binding: ProjectDetailsBinding(),
     );
@@ -478,7 +484,7 @@ class ProfileController extends GetxController {
   void openWorkExperience() {
     loadCurrentUser();
     Get.to(
-          () => const WorkExperienceScreen(),
+      () => const WorkExperienceScreen(),
 
       binding: WorkExperienceBinding(),
     );
@@ -486,11 +492,7 @@ class ProfileController extends GetxController {
 
   void openPrivacyPolicy() {
     loadCurrentUser();
-    Get.to(
-          () => const PrivacyPolicyScreen(),
-      binding: PrivacyPolicyBinding(),
-    );
-
+    Get.to(() => const PrivacyPolicyScreen(), binding: PrivacyPolicyBinding());
   }
 
   void notificationSetting() {
@@ -590,30 +592,59 @@ class ProfileController extends GetxController {
 
   bool isPickingBankDocument = false;
 
+  final _removedBankDocuments = <BankDocumentType>{};
+
+  bool isBankDocumentPendingRemoval(BankDocumentType type) =>
+      _removedBankDocuments.contains(type);
+
+  void removeBankDocument(BankDocumentType type) {
+    if (!isBankEditing || isSavingBank || isPickingBankDocument) return;
+    final savedUrl = switch (type) {
+      BankDocumentType.pan => panCardImageUrl,
+      BankDocumentType.aadhaar => aadharCardImageUrl,
+      BankDocumentType.bankProof => bankPassbookImageUrl,
+    };
+    switch (type) {
+      case BankDocumentType.pan:
+        panCardImageFile = null;
+      case BankDocumentType.aadhaar:
+        aadharCardImageFile = null;
+      case BankDocumentType.bankProof:
+        bankPassbookImageFile = null;
+    }
+    if (savedUrl.isNotEmpty) _removedBankDocuments.add(type);
+    bankFieldErrors.remove(type.field);
+    update();
+  }
+
+  void undoBankDocumentRemoval(BankDocumentType type) {
+    if (!isBankEditing || isSavingBank || isPickingBankDocument) return;
+    if (_removedBankDocuments.remove(type)) {
+      bankFieldErrors.remove(type.field);
+      update();
+    }
+  }
+
   Future<void> pickPanCardImage(ImageSource source) => _pickBankDocument(
     source,
-    'pan_img',
     BankDocumentType.pan,
     (file) => panCardImageFile = file,
   );
 
   Future<void> pickAadharCardImage(ImageSource source) => _pickBankDocument(
     source,
-    'aadhar_img',
     BankDocumentType.aadhaar,
     (file) => aadharCardImageFile = file,
   );
 
   Future<void> pickBankPassbookImage(ImageSource source) => _pickBankDocument(
     source,
-    'bank_passbook_img',
     BankDocumentType.bankProof,
     (file) => bankPassbookImageFile = file,
   );
 
   Future<void> _pickBankDocument(
     ImageSource source,
-    String field,
     BankDocumentType documentType,
     void Function(File) setFile,
   ) async {
@@ -657,7 +688,8 @@ class ProfileController extends GetxController {
       }
       if (file == null) return;
 
-      bankFieldErrors.remove(field);
+      bankFieldErrors.remove(documentType.field);
+      _removedBankDocuments.remove(documentType);
       setFile(file);
     } on Exception {
       if (!isClosed && isBankEditing) {
@@ -725,8 +757,7 @@ class ProfileController extends GetxController {
     final employeeId = user?.data.firstOrNull?.userid ?? 0;
     if (user == null || (userId.isEmpty && employeeId <= 0)) {
       Toast.error(
-        message:
-            "Employee details are unavailable. Reopen your profile and try again.",
+        message: "Employee details are unavailable. Reopen your profile and try again.",
       );
       update();
       return;
@@ -741,7 +772,7 @@ class ProfileController extends GetxController {
           aadharCardImageFile != null ||
           bankPassbookImageFile != null;
       Future<Map<String, dynamic>> saveBank() => profileRepository.updateBank(
-        body,
+        {...body, for (final type in _removedBankDocuments) type.field: ''},
         panCardImageFile: panCardImageFile,
         aadharCardImageFile: aadharCardImageFile,
         bankPassbookImageFile: bankPassbookImageFile,
@@ -755,9 +786,24 @@ class ProfileController extends GetxController {
       }
 
       final data = response['data'];
+      for (final type in _removedBankDocuments) {
+        final value = data is Map ? data[type.field] : null;
+        if (data is! Map ||
+            !data.containsKey(type.field) ||
+            (value != null && value != '')) {
+          bankFieldErrors[type.field] =
+              "The server didn’t confirm removal of this document.";
+        }
+      }
+      if (bankFieldErrors.isNotEmpty) {
+        Toast.error(message: "Couldn’t confirm document removal.");
+        return;
+      }
+
       final bank = BankDetail.fromJson({
         ...?existingBank?.toJson(),
         ...body,
+        for (final type in _removedBankDocuments) type.field: '',
         if (data is Map)
           for (final key in [
             'id',
@@ -778,13 +824,13 @@ class ProfileController extends GetxController {
       panCardImageFile = null;
       aadharCardImageFile = null;
       bankPassbookImageFile = null;
+      _removedBankDocuments.clear();
       isBankEditing = false;
       try {
         await AppStorage.instance.setUserData(user);
       } catch (_) {
         Toast.warning(
-          message:
-              "Bank details were saved. Reopen your profile to refresh the local copy.",
+          message: "Bank details were saved. Reopen your profile to refresh the local copy.",
         );
         return;
       }
@@ -793,8 +839,7 @@ class ProfileController extends GetxController {
       final code = error.response?.statusCode;
       if (code == 401 || code == 403) {
         Toast.error(
-          message:
-              "You don’t have access to save these bank details. Sign in again or contact HR.",
+          message: "You don’t have access to save these bank details. Sign in again or contact HR.",
         );
       } else if (code != null && code >= 400 && code < 500) {
         _showBankSaveError(error.response?.data);
@@ -807,8 +852,7 @@ class ProfileController extends GetxController {
           error.type == DioExceptionType.sendTimeout ||
           error.type == DioExceptionType.receiveTimeout) {
         Toast.error(
-          message:
-              "The request timed out. Check your saved bank details before retrying.",
+          message: "The request timed out. Check your saved bank details before retrying.",
         );
       } else {
         _showBankSaveError(null);
@@ -891,6 +935,7 @@ class ProfileController extends GetxController {
           : "Couldn’t save bank details. Try again.",
     );
   }
+
   Future<void> updateFamily() async {
     Map<String, dynamic> body = {};
     Loader.showLoader();
@@ -900,7 +945,6 @@ class ProfileController extends GetxController {
 
       if (value['success'] == true) {
         final family = currentUser!.familyDetails.first;
-
 
         family.fatherName = fatherNameController.text;
 

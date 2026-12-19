@@ -1,7 +1,8 @@
+import '../../../shared/widgets/glass_surface.dart';
 import '../controllers/education_controller.dart';
 import '../../../shared/packages.dart';
-import '../../../shared/widgets/common_button.dart';
-import '../../../shared/widgets/common_outline_button.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/glass_form_controls.dart';
 import '../../../shared/widgets/common_confirmation_dialog.dart';
 import '../widgets/profile_detail_field.dart';
 import 'profile_detail_screen.dart';
@@ -30,6 +31,7 @@ class EducationDetailsScreen extends GetView<EducationDetailsController> {
   Widget build(BuildContext context) {
     return GetBuilder<EducationDetailsController>(
       builder: (controller) {
+        final isEmpty = controller.courseControllers.isEmpty;
         return PopScope(
           canPop: !controller.isEditing,
           onPopInvokedWithResult: (didPop, result) {
@@ -39,8 +41,7 @@ class EducationDetailsScreen extends GetView<EducationDetailsController> {
           child: ProfileDetailScreen(
             title: "Education",
             isEditing: controller.isEditing,
-            showActionButton: !controller.isEditing,
-            actionLabel: controller.courseControllers.isEmpty ? 'Add' : 'Edit',
+            showActionButton: !controller.isEditing && !isEmpty,
             status: ProfileSaveStatus(
               message: controller.recordSaveMessage,
               succeeded: controller.recordSaveSucceeded,
@@ -53,14 +54,23 @@ class EducationDetailsScreen extends GetView<EducationDetailsController> {
                 Get.back();
               }
             },
-            onEditSave: () {
-              controller.enableEdit();
-              if (controller.courseControllers.isEmpty) {
-                controller.newEducation();
-              }
-            },
-            onAdd: controller.isEditing && !controller.isSavingRecords
+            onEditSave: controller.enableEdit,
+            onAdd:
+                !isEmpty && controller.isEditing && !controller.isSavingRecords
                 ? controller.newEducation
+                : null,
+            emptyState: isEmpty
+                ? EmptyState(
+                    title: 'No education records',
+                    icon: Icons.school_outlined,
+                    scrollable: true,
+                    onAdd: controller.isSavingRecords
+                        ? null
+                        : () {
+                            controller.enableEdit();
+                            controller.newEducation();
+                          },
+                  )
                 : null,
             fields: [
               ...List.generate(controller.courseControllers.length, (index) {
@@ -80,14 +90,10 @@ class EducationDetailsScreen extends GetView<EducationDetailsController> {
                             !controller.isAddPressed));
 
                 return Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                  child: Card(
-                    elevation: 0,
-                    margin: EdgeInsets.zero,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(color: Theme.of(context).primaryColor),
-                    ),
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: GlassSurface(
+                    radius: BorderRadius.circular(18),
+                    tint: Theme.of(context).primaryColor,
                     child: Theme(
                       data: Theme.of(context).copyWith(
                         dividerColor: Colors.transparent,
@@ -95,6 +101,12 @@ class EducationDetailsScreen extends GetView<EducationDetailsController> {
                         highlightColor: Colors.transparent,
                       ),
                       child: ExpansionTile(
+                        expansionAnimationStyle:
+                            MediaQuery.disableAnimationsOf(context)
+                            ? AnimationStyle.noAnimation
+                            : const AnimationStyle(
+                                duration: Duration(milliseconds: 150),
+                              ),
                         key: ObjectKey(row),
                         initiallyExpanded: controller.expandedIndex == index,
                         onExpansionChanged: (expanded) {
@@ -116,13 +128,15 @@ class EducationDetailsScreen extends GetView<EducationDetailsController> {
                           children: [
                             if (canDelete)
                               IconButton(
-                                splashRadius: 20,
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(),
-                                icon: const Icon(
-                                  Icons.delete_outline,
-                                  color: Colors.red,
-                                  size: 22,
+                                tooltip: 'Delete education',
+                                icon: const GlassIconTile(
+                                  size: 32,
+                                  tint: Colors.red,
+                                  child: Icon(
+                                    Icons.delete_outline,
+                                    color: Colors.red,
+                                    size: 18,
+                                  ),
                                 ),
                                 onPressed: () async {
                                   if (isNewEntry) {
@@ -133,8 +147,7 @@ class EducationDetailsScreen extends GetView<EducationDetailsController> {
                                   final confirmed =
                                       await CommonConfirmationDialog.show(
                                         title: "Delete Education",
-                                        message:
-                                            "Are you sure you want to delete this education entry?",
+                                        message: "Are you sure you want to delete this education entry?",
                                         positiveText: "Delete",
                                         negativeText: "Cancel",
                                         positiveColor: Colors.red,
@@ -236,15 +249,16 @@ class EducationDetailsScreen extends GetView<EducationDetailsController> {
                       if (controller.isAddPressed ||
                           controller.hasExistingFieldEdits ||
                           controller.hasSavedRows) ...[
-                        CommonButton(
-                          text: "Save Education",
-                          onTap: () => _handleSave(controller),
+                        GlassFormButton(
+                          label: "Save Education",
+                          onPressed: () => _handleSave(controller),
                         ),
                         const SizedBox(height: 12),
                       ],
-                      CommonOutlineButton(
-                        text: "Cancel",
-                        onTap: controller.cancelEdit,
+                      GlassFormButton(
+                        label: "Cancel",
+                        filled: false,
+                        onPressed: controller.cancelEdit,
                       ),
                     ],
                   ),

@@ -1,6 +1,8 @@
 import 'package:hrms_ys/app/shared/packages.dart';
 
 class AppTheme {
+  static const yellowBackgroundOpacityScale = .72;
+
   static ThemeData light() {
     return ThemeData(
       brightness: Brightness.light,
@@ -17,9 +19,7 @@ class AppTheme {
         secondary: AppColor.kIconColor,
       ),
 
-      appBarTheme: const AppBarTheme(
-        elevation: 0,
-      ),
+      appBarTheme: const AppBarTheme(elevation: 0),
 
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: Colors.white,
@@ -47,9 +47,7 @@ class AppTheme {
         secondary: AppColor.kYellowTextColor,
       ),
 
-      appBarTheme: const AppBarTheme(
-        elevation: 0,
-      ),
+      appBarTheme: const AppBarTheme(elevation: 0),
 
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: Color(0xFF1E1E1E),
@@ -71,7 +69,8 @@ class AppTheme {
       fontSize: size,
       fontWeight: weight,
 
-      color: color ??
+      color:
+          color ??
           (context != null
               ? Theme.of(context).colorScheme.onSurface
               : Get.theme.colorScheme.onSurface),

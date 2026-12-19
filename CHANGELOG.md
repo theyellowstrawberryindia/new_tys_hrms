@@ -29,3 +29,12 @@
 - Added late-mark reminders showing how many late marks remain before loss of pay applies. Three late marks are allowed per calendar month. Loss of pay applies from the fourth, regardless of leave balance.
 - Added a badge to the bottom-bar Notification icon for pending notifications, delivered pushes, and unread reminders.
 - The top App Bar on Profile, Notifications, and Attendance hides when you swipe up and returns when you swipe down.
+
+## v5.0.0 (47)
+
+- Refreshed Home, Attendance, Updates, Profile, and sign-in with a consistent Glass UI, softer yellow backgrounds, and clearer spacing.
+- Updated Regularize, Apply Leave, and Leave Data with matching forms, glass dropdowns, and yellow primary buttons.
+- Added centered empty states across record screens and direct **Add** actions for Projects, Work Experience, and Education.
+- Added licensed holiday thumbnails for common Indian holidays, with image credits and the standard holiday icon as a fallback.
+- Updated dialogs, snackbars, and the shared loader to match the app. Added a short glass highlight animation to the splash logo.
+- Added Bank document removal controls for PAN, Aadhaar, and passbook or cheque images. Saved documents can be restored before saving, and removal is reflected after the server confirms it.

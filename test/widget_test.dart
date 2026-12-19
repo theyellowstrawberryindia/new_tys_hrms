@@ -139,83 +139,86 @@ void main() {
     expect(find.text('Please enter your Password'), findsOneWidget);
   });
 
-  testWidgets('restored sessions stay locked until account status is verified', (
+  testWidgets(
+    'restored sessions stay locked until account status is verified',
+    (tester) async {
+      Get.put<AuthController>(_TestAuthController());
+      AppStorage.setUserToken('restored-token');
+      AppStorage.setIsLoggedIn(true);
+      final access = _RestoreSessionAccess();
+      await tester.pumpWidget(
+        GetMaterialApp(home: SplashScreen(sessionAccess: access)),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DashboardScreen), findsNothing);
+      expect(find.text('Retry'), findsOneWidget);
+
+      access.unavailable = false;
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 650));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.byType(DashboardScreen), findsNothing);
+      expect(find.byType(AuthScreen), findsOneWidget);
+      expect(find.byIcon(Icons.error_outline_rounded), findsOneWidget);
+      expect(find.text(SessionAccessFailure.inactive.message), findsOneWidget);
+      expect(AppStorage.isLoggedIn(), isFalse);
+      expect(AppStorage.getUserToken(), isEmpty);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'resuming locks an open session and signs out an inactive employee',
+    (tester) async {
+      Get.put<AuthController>(_TestAuthController());
+      Get.lazyPut<DashboardController>(() => DashboardController());
+      AppStorage.setUserToken('restored-token');
+      AppStorage.setIsLoggedIn(true);
+      final access = _RestoreSessionAccess();
+
+      await tester.pumpWidget(
+        GetMaterialApp(
+          builder: (_, child) =>
+              SessionAccessGate(child: child!, access: access),
+          home: const Scaffold(body: Text('Protected screen')),
+        ),
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('Protected screen').hitTestable(), findsNothing);
+      access.unavailable = false;
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 650));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.byType(AuthScreen), findsOneWidget);
+      expect(find.byIcon(Icons.error_outline_rounded), findsOneWidget);
+      expect(find.text(SessionAccessFailure.inactive.message), findsOneWidget);
+      expect(AppStorage.isLoggedIn(), isFalse);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+      Get.delete<DashboardController>(force: true);
+    },
+  );
+
+  testWidgets('attendance help can be reopened from the question mark', (
     tester,
   ) async {
-    Get.put<AuthController>(_TestAuthController());
-    AppStorage.setUserToken('restored-token');
-    AppStorage.setIsLoggedIn(true);
-    final access = _RestoreSessionAccess();
-    await tester.pumpWidget(
-      GetMaterialApp(home: SplashScreen(sessionAccess: access)),
-    );
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(DashboardScreen), findsNothing);
-    expect(find.text('Retry'), findsOneWidget);
-
-    access.unavailable = false;
-    await tester.tap(find.text('Retry'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 650));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-
-    expect(find.byType(DashboardScreen), findsNothing);
-    expect(find.byType(AuthScreen), findsOneWidget);
-    expect(find.byIcon(Icons.error_outline_rounded), findsOneWidget);
-    expect(find.text(SessionAccessFailure.inactive.message), findsOneWidget);
-    expect(AppStorage.isLoggedIn(), isFalse);
-    expect(AppStorage.getUserToken(), isEmpty);
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
-  });
-
-  testWidgets('resuming locks an open session and signs out an inactive employee', (
-    tester,
-  ) async {
-    Get.put<AuthController>(_TestAuthController());
-    Get.lazyPut<DashboardController>(() => DashboardController());
-    AppStorage.setUserToken('restored-token');
-    AppStorage.setIsLoggedIn(true);
-    final access = _RestoreSessionAccess();
-
-    await tester.pumpWidget(
-      GetMaterialApp(
-        builder: (_, child) => SessionAccessGate(child: child!, access: access),
-        home: const Scaffold(body: Text('Protected screen')),
-      ),
-    );
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Retry'), findsOneWidget);
-    expect(find.text('Protected screen').hitTestable(), findsNothing);
-    access.unavailable = false;
-    await tester.tap(find.text('Retry'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 650));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-
-    expect(find.byType(AuthScreen), findsOneWidget);
-    expect(find.byIcon(Icons.error_outline_rounded), findsOneWidget);
-    expect(find.text(SessionAccessFailure.inactive.message), findsOneWidget);
-    expect(AppStorage.isLoggedIn(), isFalse);
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
-    await tester.pumpWidget(const SizedBox.shrink());
-    Get.delete<DashboardController>(force: true);
-  });
-
-  testWidgets('attendance help can be reopened from the question mark', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: Scaffold(
-          body: AttendanceHelp(automaticCheckoutAvailable: false),
-        ),
+        home: Scaffold(body: AttendanceHelp(automaticCheckoutAvailable: false)),
       ),
     );
 
@@ -259,6 +262,7 @@ void main() {
       ],
     });
     await tester.pumpWidget(const GetMaterialApp(home: BankScreen()));
+    expect(find.text("No bank details"), findsOneWidget);
     Future<void> pumpToastAnimation() async {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
@@ -274,7 +278,11 @@ void main() {
       await dismissToast();
       final save = controller.updateBank();
       await tester.pump();
-      for (var attempt = 0; controller.isSavingBank && attempt < 100; attempt++) {
+      for (
+        var attempt = 0;
+        controller.isSavingBank && attempt < 100;
+        attempt++
+      ) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 10)),
         );
@@ -368,7 +376,14 @@ void main() {
     expect(find.text('Internal server details'), findsNothing);
 
     adapter.status = 200;
-    adapter.response = {'success': true};
+    adapter.response = {
+      'success': true,
+      'data': {
+        'pan_img': 'pan.pdf',
+        'aadhar_img': 'aadhaar.pdf',
+        'bank_passbook_img': 'passbook.pdf',
+      },
+    };
     await saveBank();
     final updated = controller.currentUser!.bankDetails.single;
     expect(updated.id, 9);
@@ -378,6 +393,50 @@ void main() {
       'Updated Branch',
     );
     expect(find.text('Edit'), findsOneWidget);
+    await dismissToast();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+
+    Future<void> tapDocumentAction(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    final removePan = find.byTooltip('Remove PAN Card');
+    await tapDocumentAction(removePan);
+    await tapDocumentAction(find.text('Undo removal'));
+    expect(removePan, findsOneWidget);
+    await tapDocumentAction(removePan);
+    await tapDocumentAction(find.byTooltip('Remove Aadhaar Card'));
+    await tapDocumentAction(
+      find.byTooltip('Remove Passbook or cancelled cheque'),
+    );
+
+    adapter.response = {'success': true};
+    await saveBank();
+    final removalForm = adapter.requests.last.data as FormData;
+    expect(Map.fromEntries(removalForm.fields), containsPair('pan_img', ''));
+    expect(Map.fromEntries(removalForm.fields), containsPair('aadhar_img', ''));
+    expect(
+      Map.fromEntries(removalForm.fields),
+      containsPair('bank_passbook_img', ''),
+    );
+    expect(removalForm.files, isEmpty);
+    expect(controller.currentUser!.bankDetails.single.panImg, 'pan.pdf');
+    expect(controller.isBankEditing, isTrue);
+
+    adapter.response = {
+      'success': true,
+      'data': {'pan_img': null, 'aadhar_img': '', 'bank_passbook_img': null},
+    };
+    await saveBank();
+    final savedBank = AppStorage.instance.getUserData().bankDetails.single;
+    expect(savedBank.panImg, isEmpty);
+    expect(savedBank.aadharImg, isEmpty);
+    expect(savedBank.bankPassbookImg, isEmpty);
+    expect(controller.isBankEditing, isFalse);
     await dismissToast();
   });
 
@@ -458,9 +517,11 @@ void main() {
       const GetMaterialApp(home: EducationDetailsScreen()),
     );
 
+    expect(find.text('No education records'), findsOneWidget);
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
     expect(find.text('New Education'), findsOneWidget);
+    expect(find.text('No education records'), findsNothing);
 
     final save = find.text('Save Education');
     await tester.ensureVisible(save);

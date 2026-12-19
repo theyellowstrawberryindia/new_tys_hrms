@@ -1,3 +1,4 @@
+import '../../../shared/widgets/glass_pickers.dart';
 import 'dart:convert';
 import 'dart:developer';
 
@@ -188,7 +189,7 @@ class ProjectDetailsController extends GetxController with ProfileRecordsSave {
       } catch (_) {}
     }
 
-    final DateTime? picked = await showDatePicker(
+    final DateTime? picked = await showGlassDatePicker(
       context: Get.context!,
       initialDate: initialDate,
       firstDate: DateTime(1950),
@@ -213,7 +214,7 @@ class ProjectDetailsController extends GetxController with ProfileRecordsSave {
       } catch (_) {}
     }
 
-    final DateTime? picked = await showDatePicker(
+    final DateTime? picked = await showGlassDatePicker(
       context: Get.context!,
       initialDate: initialDate,
       firstDate: DateTime(1950),

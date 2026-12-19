@@ -1,181 +1,125 @@
 /*
- *  Created by Yellow Strawberry LLP on 06/06/26, 2:04 pm
- *  Copyright (c) 2026 . All rights reserved.
- *  Last modified 06/06/26, 2:04 pm
- *
+ *  Created by Yellow Strawberry LLP
  */
 
 import 'package:intl/intl.dart';
 
-import '../controllers/update_controller.dart';
 import '../../../shared/packages.dart';
+import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/common_app_bar.dart';
-import '../../../shared/widgets/common_svg_icon.dart';
-
-/*
- *  Created by Yellow Strawberry LLP on 06/06/26, 2:04 pm
- *  Copyright (c) 2026 . All rights reserved.
- *  Last modified 06/06/26, 2:04 pm
- *
- */
-
-
+import '../../../shared/widgets/glass_surface.dart';
+import '../../../shared/widgets/scroll_aware_app_bar_scaffold.dart';
+import '../controllers/update_controller.dart';
+import '../widgets/holiday_thumbnail.dart';
 
 class HolidayScreen extends GetView<UpdateController> {
+  const HolidayScreen({super.key, this.showAppBar = false});
+
   final bool showAppBar;
-
-
-  const HolidayScreen({super.key,    this.showAppBar = false});
 
   @override
   Widget build(BuildContext context) {
-
-    final valueColor = Theme.of(context).colorScheme.onSurface;
-
+    final dateColor = AppTheme.iconColor(context);
     final body = GetBuilder<UpdateController>(
-      builder: (controller) {
-        return RefreshIndicator(
-          onRefresh: controller.refreshUpdates,
-          child: ListView.builder(
-            physics: const AlwaysScrollableScrollPhysics(),
-
-            padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.paddingOf(context).bottom),
-
-            itemCount: controller.holidayList.length,
-
-            itemBuilder: (context, index) {
-              final item = controller.holidayList[index];
-
-              final date = DateTime.parse(item.holidayDate ?? "");
-
-              return Container(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(color: AppColor.kBorderColor),
-                  ),
+      builder: (controller) => RefreshIndicator(
+        onRefresh: controller.refreshUpdates,
+        child: controller.holidayList.isEmpty
+            ? const EmptyState(
+                scrollable: true,
+                title: 'No holidays',
+                icon: Icons.event_available_outlined,
+              )
+            : ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  16 + MediaQuery.paddingOf(context).bottom,
                 ),
-
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-
-                  children: [
-                    /// LEFT DATE SECTION
-                    Container(
-                      width: 95,
-
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.calendar_month_rounded,
-                                size: 16,
-                                color: AppColor.kPrimaryColor,
-                              ),
-
-                              const SizedBox(width: 4),
-
-                              Expanded(
-                                child: Text(
-                                  DateFormat("MMM d, yyyy").format(date),
-
-                                  style: AppTheme.textStyle(
-                                    size: 10,
-                                    weight: FontWeight.w600,
-                                    color: valueColor,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          const SizedBox(height: 4),
-
-                          Text(
-                            DateFormat("EEEE").format(date),
-
+                itemCount: controller.holidayList.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  final item = controller.holidayList[index];
+                  final date = DateTime.tryParse(item.holidayDate ?? '');
+                  return GlassSurface(
+                    radius: const BorderRadius.all(Radius.circular(18)),
+                    tint: AppColor.kPrimaryColor,
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        HolidayThumbnail(holidayName: item.holidayName),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 6,
+                          child: Text(
+                            item.holidayName ?? '',
                             style: AppTheme.textStyle(
-                              size: 10,
-                              color: AppColor.kGrayTextColor,
-                              weight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(width: 12),
-
-                    /// HOLIDAY NAME
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-
-                        children: [
-                          Text(
-                            "Holiday",
-
-                            style: AppTheme.textStyle(
-                              size: 10,
-                              color: AppColor.kGrayTextColor,
-                              weight: FontWeight.w600,
-                            ),
-                          ),
-
-                          const SizedBox(height: 2),
-
-                          Text(
-                            item.holidayName ?? "",
-
-                            style: AppTheme.textStyle(
+                              context: context,
                               size: 14,
-                              weight: FontWeight.w600,
-                              color: valueColor,
+                              weight: FontWeight.w700,
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          flex: 5,
+                          child: Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: GlassSurface(
+                              radius: BorderRadius.circular(12),
+                              emphasized: true,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 6,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    date == null
+                                        ? item.holidayDate ?? '-'
+                                        : DateFormat('MMM d, yyyy')
+                                              .format(date),
+                                    textAlign: TextAlign.end,
+                                    style: AppTheme.textStyle(
+                                      context: context,
+                                      size: 11,
+                                      weight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  if (date != null) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      DateFormat('EEEE').format(date),
+                                      textAlign: TextAlign.end,
+                                      style: AppTheme.textStyle(
+                                        context: context,
+                                        size: 10,
+                                        color: dateColor,
+                                        weight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-
-                    /// ICON
-                    Container(
-                      padding: const EdgeInsets.all(10),
-
-                      decoration: BoxDecoration(
-                        color: AppColor.kPrimaryColor.withValues(alpha: 0.12),
-
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-
-                      child: CommonSvgIcon(
-                        asset: AssetPath.holidayIcon,
-
-                        size: 22,
-
-                        color: AppColor.kPrimaryColor,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        );
-      },
-    );
-    if (!showAppBar) {
-      return body;
-    }
-
-    return Scaffold(
-      appBar: const CommonAppBar(
-        title: "Holiday List",
+                  );
+                },
+              ),
       ),
-      body: body,
     );
+    return showAppBar
+        ? ScrollAwareAppBarScaffold(
+            glassHeader: true,
+            appBar: const CommonAppBar(title: 'Holiday List'),
+            body: body,
+          )
+        : body;
   }
 }

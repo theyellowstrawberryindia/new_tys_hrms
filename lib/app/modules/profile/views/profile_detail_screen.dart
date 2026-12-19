@@ -7,6 +7,9 @@
 
 // profile_detail_screen.dart
 
+import '../../../shared/widgets/glass_surface.dart';
+import '../../../shared/widgets/glass_form_controls.dart';
+import '../../../shared/widgets/scroll_aware_app_bar_scaffold.dart';
 import '../../../shared/packages.dart';
 import '../../../shared/widgets/common_app_bar.dart';
 
@@ -24,6 +27,7 @@ class ProfileDetailScreen extends StatelessWidget {
   final VoidCallback? onBack;
 
   final List<Widget> fields;
+  final Widget? emptyState;
   final Widget? status;
 
   final bool showActionButton;
@@ -34,6 +38,7 @@ class ProfileDetailScreen extends StatelessWidget {
     required this.isEditing,
     required this.fields,
     this.status,
+    this.emptyState,
     this.onEditSave,
     this.actionLabel,
     this.showActionButton = true,
@@ -44,26 +49,35 @@ class ProfileDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return ScrollAwareAppBarScaffold(
+      glassHeader: true,
+      hideOnScroll: false,
       appBar: CommonAppBar(
         title: title,
         onBack: onBack,
         actions: [
           if (onAdd != null)
             IconButton(
-              icon: const Icon(Icons.add),
-              color: AppTheme.primaryColor(context),
+              icon: GlassIconTile(
+                size: 32,
+                child: Icon(Icons.add, color: AppTheme.primaryColor(context)),
+              ),
+              tooltip: 'Add',
               onPressed: onAdd,
             ),
           if (showActionButton)
-            TextButton(
-              onPressed: onEditSave,
-              child: Text(
-                actionLabel ?? "Edit",
-                style: AppTheme.textStyle(
-                  weight: FontWeight.w600,
-                  color: AppTheme.primaryColor(context),
-                ),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: GlassFormButton(
+                compact: true,
+                label: actionLabel ?? "Edit",
+                icon: switch (actionLabel) {
+                  "Save" || "Saving…" => Icons.check_rounded,
+                  "Add" => Icons.add_rounded,
+                  _ => Icons.edit_outlined,
+                },
+                tint: AppTheme.primaryColor(context),
+                onPressed: onEditSave,
               ),
             ),
         ],
@@ -73,18 +87,23 @@ class ProfileDetailScreen extends StatelessWidget {
         children: [
           ?status,
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: wrapInCard
-                  ? Card(
-                      elevation: 2,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(children: fields),
-                    )
-                  : Column(children: fields),
-            ),
+            child:
+                emptyState ??
+                SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    16,
+                    16,
+                    24 + MediaQuery.paddingOf(context).bottom,
+                  ),
+                  child: wrapInCard
+                      ? GlassSurface(
+                          radius: BorderRadius.circular(18),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Column(children: fields),
+                        )
+                      : Column(children: fields),
+                ),
           ),
         ],
       ),

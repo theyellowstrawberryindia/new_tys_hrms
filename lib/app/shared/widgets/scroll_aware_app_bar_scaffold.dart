@@ -1,4 +1,5 @@
 import '../packages.dart';
+import 'glass_surface.dart';
 
 /// Keeps each tab mounted while allowing its toolbar to reset on tab entry.
 class ScrollAppBarActivity extends InheritedWidget {
@@ -27,11 +28,15 @@ class ScrollAwareAppBarScaffold extends StatefulWidget {
     required this.appBar,
     required this.body,
     this.scrollPage,
+    this.glassHeader = false,
+    this.hideOnScroll = true,
   });
 
   final PreferredSizeWidget appBar;
   final Widget body;
   final Object? scrollPage;
+  final bool glassHeader;
+  final bool hideOnScroll;
 
   @override
   State<ScrollAwareAppBarScaffold> createState() =>
@@ -67,7 +72,9 @@ class _ScrollAwareAppBarScaffoldState extends State<ScrollAwareAppBarScaffold> {
 
   bool _onScroll(ScrollNotification notification) {
     final metrics = notification.metrics;
-    if (!_active || metrics.axis != Axis.vertical) return false;
+    if (!widget.hideOnScroll || !_active || metrics.axis != Axis.vertical) {
+      return false;
+    }
     if (notification is ScrollStartNotification ||
         notification is ScrollEndNotification) {
       _travel = 0;
@@ -128,36 +135,52 @@ class _ScrollAwareAppBarScaffoldState extends State<ScrollAwareAppBarScaffold> {
             ? SystemUiOverlayStyle.light
             : SystemUiOverlayStyle.dark);
 
+    final header = SafeArea(
+      bottom: false,
+      child: ClipRect(
+        child: AnimatedAlign(
+          alignment: Alignment.bottomCenter,
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 210),
+          curve: Curves.easeOutCubic,
+          heightFactor: _visible ? 1 : 0,
+          child: IgnorePointer(
+            ignoring: !_visible,
+            child: ExcludeSemantics(
+              excluding: !_visible,
+              child: SizedBox(
+                height: widget.appBar.preferredSize.height,
+                width: double.infinity,
+                child: widget.glassHeader
+                    ? AppBarTheme(
+                        data: appBarTheme.copyWith(
+                          backgroundColor: Colors.transparent,
+                          surfaceTintColor: Colors.transparent,
+                        ),
+                        child: widget.appBar,
+                      )
+                    : widget.appBar,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: overlayStyle,
       child: Scaffold(
         body: Column(
           children: [
-            ColoredBox(
-              color: background,
-              child: SafeArea(
-                bottom: false,
-                child: ClipRect(
-                  child: AnimatedAlign(
-                    alignment: Alignment.bottomCenter,
-                    duration: const Duration(milliseconds: 210),
-                    curve: Curves.easeOutCubic,
-                    heightFactor: _visible ? 1 : 0,
-                    child: IgnorePointer(
-                      ignoring: !_visible,
-                      child: ExcludeSemantics(
-                        excluding: !_visible,
-                        child: SizedBox(
-                          height: widget.appBar.preferredSize.height,
-                          width: double.infinity,
-                          child: widget.appBar,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            if (widget.glassHeader)
+              GlassSurface(
+                radius: BorderRadius.zero,
+                showRim: false,
+                child: header,
+              )
+            else
+              ColoredBox(color: background, child: header),
             Expanded(
               child: MediaQuery.removePadding(
                 context: context,

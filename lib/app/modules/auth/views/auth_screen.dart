@@ -8,8 +8,9 @@ import 'package:hrms_ys/app/shared/packages.dart';
 import 'package:hrms_ys/app/shared/widgets/label.dart';
 
 import '../controllers/auth_controller.dart';
-import '../../../shared/widgets/common_button.dart';
-import '../../../shared/widgets/common_social_icon.dart';
+import '../../../shared/widgets/glass_form_controls.dart';
+import '../../../shared/widgets/glass_surface.dart';
+import '../../../shared/widgets/company_social_links.dart';
 import '../../../shared/widgets/common_textfield.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -65,229 +66,117 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final background = theme.scaffoldBackgroundColor;
+    final isDark = theme.brightness == Brightness.dark;
+    final labelStyle = AppTheme.textStyle(
+      context: context,
+      size: 14,
+      weight: FontWeight.w600,
+    );
+    final secondaryStyle = AppTheme.textStyle(
+      context: context,
+      size: 12,
+      color: colors.onSurfaceVariant,
+    );
+
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      resizeToAvoidBottomInset: true,
-
-      body: SafeArea(
-        child: SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: MediaQuery.of(context).size.height,
-            ),
-
-            child: IntrinsicHeight(
-              child: Column(
-                children: [
-                  const SizedBox(height: 60),
-
-                  /// LOGO
-                  Center(
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).scaffoldBackgroundColor,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Image.asset(
-                        Get.isDarkMode ? AssetPath.logoDarkMode : AssetPath.logo,
-                        width: 220,
-                      ),
-                    ),
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment.topCenter,
+            radius: 1.2,
+            colors: [
+              Color.alphaBlend(
+                colors.primary.withValues(
+                  alpha:
+                      (isDark ? .15 : .14) *
+                      AppTheme.yellowBackgroundOpacityScale,
+                ),
+                background,
+              ),
+              background,
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, viewport) => SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: viewport.maxHeight),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 24,
                   ),
-
-                  const SizedBox(height: 50),
-
-                  /// LOGIN CONTAINER
-                  Expanded(
-                    child: Container(
-                      width: double.infinity,
-
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 25,
-                        vertical: 35,
-                      ),
-
-                      decoration: BoxDecoration(
-                        color: Get.isDarkMode
-                            ? Theme.of(context).colorScheme.surface
-                            : AppColor.kLightPrimaryBGColor,
-
-                        borderRadius: const BorderRadius.only(
-                          topLeft: Radius.circular(40),
-                          topRight: Radius.circular(40),
-                        ),
-
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(
-                              alpha: Get.isDarkMode ? 0.35 : 0.12,
-                            ),
-                            blurRadius: 25,
-                            spreadRadius: 2,
-                            offset: const Offset(0, -4),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Image.asset(
+                            isDark ? AssetPath.logoDarkMode : AssetPath.logo,
+                            width: 220,
                           ),
+                          const SizedBox(height: 28),
+                          GlassSurface(
+                            padding: const EdgeInsets.all(20),
+                            child: Form(
+                              key: controller.loginKey,
+                              child: GetBuilder<AuthController>(
+                                builder: (controller) => Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Label(text: "Username", style: labelStyle),
+                                    const SizedBox(height: 8),
+                                    CommonTextField(
+                                      controller: controller.emailController,
+                                      hintText: "Enter your work email",
+                                      focusNode: controller.emailFocus,
+                                      isFocused: controller.isEmailFocused,
+                                      isEmail: true,
+                                      validator: controller.validateEmail,
+                                    ),
+                                    const SizedBox(height: 18),
+                                    Label(text: "Password", style: labelStyle),
+                                    const SizedBox(height: 8),
+                                    CommonTextField(
+                                      controller: controller.passwordController,
+                                      hintText: "8 digit password",
+                                      isPassword: true,
+                                      focusNode: controller.passwordFocus,
+                                      isFocused: controller.isPasswordFocused,
+                                      isPasswordVisible:
+                                          controller.isPasswordVisible,
+                                      validator: controller.validatePassword,
+                                      onEyeTap:
+                                          controller.togglePasswordVisibility,
+                                    ),
+                                    const SizedBox(height: 24),
+                                    GlassFormButton(
+                                      label: "Login",
+                                      onPressed: controller.login,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          Text("FOLLOW US ON", style: secondaryStyle),
+                          const SizedBox(height: 12),
+                          const CompanySocialLinks(),
+                          const SizedBox(height: 12),
+                          Text(controller.appVersion, style: secondaryStyle),
                         ],
                       ),
-
-                      child: Form(
-                        key: controller.loginKey,
-
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-
-                          children: [
-                            /// EMAIL
-                            Label(
-                              text: "Username",
-                              style: AppTheme.textStyle(
-                                size: 14,
-                                color: AppColor.kGrayTextColor,
-                              ),
-                            ),
-
-                            const SizedBox(height: 10),
-
-                            GetBuilder<AuthController>(
-                              builder: (controller) {
-
-                                return CommonTextField(
-                                  controller: controller.emailController,
-                                  hintText: "Enter your work email",
-                                  focusNode: controller.emailFocus,
-                                  isFocused: controller.isEmailFocused,
-                                  isEmail: true,
-                                  validator: controller.validateEmail,
-                                );
-                              },
-                            ),
-
-                            const SizedBox(height: 25),
-
-                            /// PASSWORD
-                            Label(
-                              text: "Password",
-
-                              style: AppTheme.textStyle(
-                                size: 14,
-                                color: AppColor.kGrayTextColor,
-                              ),
-                            ),
-
-                            const SizedBox(height: 10),
-
-                            GetBuilder<AuthController>(
-                              builder: (controller) {
-
-                                return CommonTextField(
-                                  controller: controller.passwordController,
-
-                                  hintText: "8 digit password",
-
-                                  isPassword: true,
-
-                                  focusNode: controller.passwordFocus,
-
-                                  isFocused: controller.isPasswordFocused,
-
-                                  isPasswordVisible:
-                                  controller.isPasswordVisible,
-
-                                  validator:
-                                  controller.validatePassword,
-
-                                  onEyeTap: () {
-                                    controller.togglePasswordVisibility();
-                                  },
-                                );
-                              },
-                            ),
-
-                            const SizedBox(height: 40),
-
-                            /// LOGIN BUTTON
-                            CommonButton(
-                              text: "Login",
-
-                              onTap: () {
-                                controller.login();
-                              },
-                            ),
-
-                            const SizedBox(height: 40),
-
-                            /// FOOTER
-                            Center(
-                              child: Column(
-                                children: [
-                                   Text(
-                                    "FOLLOW US ON",
-
-                                    style: AppTheme.textStyle(
-                                      color: AppColor.kGrayTextColor,
-                                      size: 12,
-                                    ),
-                                  ),
-
-                                  const SizedBox(height: 15),
-
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-
-                                    children: [
-
-                                      CommonSocialIcon(
-                                        imagePath: AssetPath.instagramIcon,
-
-                                        url: "https://www.instagram.com/tysindia/",
-                                      ),
-
-                                      const SizedBox(width: 15),
-
-                                      CommonSocialIcon(
-                                        imagePath: AssetPath.linkedinIcon,
-
-                                        url: "https://www.linkedin.com/company/theyellowstrawberry/",
-                                      ),
-
-                                      const SizedBox(width: 15),
-
-                                      CommonSocialIcon(
-                                        imagePath: AssetPath.facebookIcon,
-
-                                        url: "https://facebook.com",
-                                      ),
-                                      const SizedBox(width: 15),
-
-                                      CommonSocialIcon(
-                                        imagePath: AssetPath.xIcon,
-
-                                        url: "https://x.com/tysindia",
-                                      ),
-
-                                    ],
-                                  ),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    controller.appVersion,
-                                    style: AppTheme.textStyle(color: AppColor.kGrayTextColor),
-                                  ),
-                                  const SizedBox(height: 20),
-                                ],
-                              ),
-                            ),
-
-                            SizedBox(
-                              height: MediaQuery.of(context).viewInsets.bottom,
-                            ),
-                          ],
-                        ),
-                      ),
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ),

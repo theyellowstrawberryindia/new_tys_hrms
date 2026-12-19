@@ -1,3 +1,4 @@
+import '../../../shared/widgets/glass_surface.dart';
 import '../../../shared/packages.dart';
 
 import '../../attendance/services/office_geofence.dart';
@@ -56,24 +57,27 @@ class AttendanceLocationCard extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       child: HomeAttendanceCard(
+        tint: iconColor,
         child: Column(
           children: [
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (isChecking && !needsSettings)
-                  SizedBox.square(
-                    dimension: 16,
-                    child: ExcludeSemantics(
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: iconColor,
-                      ),
-                    ),
-                  )
-                else
-                  Icon(icon, color: iconColor, size: 18),
-                const SizedBox(width: 6),
+                GlassIconTile(
+                  tint: iconColor,
+                  child: isChecking && !needsSettings
+                      ? SizedBox.square(
+                          dimension: 16,
+                          child: ExcludeSemantics(
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: iconColor,
+                            ),
+                          ),
+                        )
+                      : Icon(icon, color: iconColor, size: 18),
+                ),
+                const SizedBox(width: 8),
                 Flexible(
                   child: Semantics(
                     liveRegion: true,
@@ -127,19 +131,9 @@ class AttendanceLocationCard extends StatelessWidget {
               const SizedBox(height: 8),
               OutlinedButton(
                 onPressed: locationAction,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: primaryIconColor,
-                  side: const BorderSide(
-                    color: AppColor.kPrimaryColor,
-                    width: 1.5,
-                  ),
-                  shape: const StadiumBorder(),
-                  textStyle: AppTheme.textStyle(
-                    context: context,
-                    size: 12,
-                    weight: FontWeight.w700,
-                    color: primaryIconColor,
-                  ),
+                style: glassSecondaryButtonStyle(
+                  context,
+                  foreground: primaryIconColor,
                 ),
                 child: Text(
                   needsSettings ? 'Open Location Settings' : 'Retry location',

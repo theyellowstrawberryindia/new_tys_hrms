@@ -5,6 +5,9 @@
  *
  */
 
+import '../../../shared/widgets/glass_surface.dart';
+import '../../../shared/widgets/scroll_aware_app_bar_scaffold.dart';
+
 import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:screenshot/screenshot.dart';
@@ -14,6 +17,7 @@ import '../../../core/utils/app_storage.dart';
 import '../controllers/idcard_controller.dart';
 import '../../../data/models/current_user.dart';
 import '../../../shared/packages.dart';
+import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/common_app_bar.dart';
 
 class IDCardScreen extends StatelessWidget {
@@ -23,20 +27,29 @@ class IDCardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final CurrentUser currentUser = AppStorage.instance.getUserData();
 
-    final employee = currentUser.data.first;
+    final employee = currentUser.data.firstOrNull;
+    final personal = currentUser.personalDetails.firstOrNull;
+    final familyDetail = currentUser.familyDetails.firstOrNull;
+    final professional = currentUser.professionalDetails.firstOrNull;
+    if (employee == null ||
+        personal == null ||
+        familyDetail == null ||
+        professional == null) {
+      return const ScrollAwareAppBarScaffold(
+        glassHeader: true,
+        hideOnScroll: false,
+        appBar: CommonAppBar(title: "ID Card"),
+        body: EmptyState(title: 'No ID card data', icon: Icons.badge_outlined),
+      );
+    }
 
-    final personal = currentUser.personalDetails.first;
-
-    final familyDetail = currentUser.familyDetails.first;
-
-    final professional = currentUser.professionalDetails.first;
-
-    final imageUrl =
-        "${AppConfig.imageBaseURL}storage/uploads/${personal.src ?? ""}";
+    final imageUrl = "${AppConfig.imageBaseURL}storage/uploads/${personal.src}";
 
     return GetBuilder<IDCardController>(
       builder: (controller) {
-        return Scaffold(
+        return ScrollAwareAppBarScaffold(
+          glassHeader: true,
+          hideOnScroll: false,
           appBar: const CommonAppBar(title: "ID Card"),
 
           body: SingleChildScrollView(
@@ -70,94 +83,25 @@ class IDCardScreen extends StatelessWidget {
                 ),
 
                 const SizedBox(height: 20),
-                Row(
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Theme.of(
-                            Get.context!,
-                          ).colorScheme.surface,
-
-                          foregroundColor: AppColor.kPrimaryColor,
-
-                          elevation: 0,
-
-                          side: BorderSide(color: AppColor.kBorderColor),
-                        ),
-                        onPressed: controller.downloadIdCard,
-
-                        icon: const Icon(Icons.download),
-
-                        label: Text(
-                          "Download",
-                          style: AppTheme.textStyle(
-                            color: AppColor.kPrimaryColor,
-                            size: 8,
-                            weight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
+                    _IDCardAction(
+                      label: "Download",
+                      icon: Icons.download,
+                      onPressed: controller.downloadIdCard,
                     ),
-
-                    const SizedBox(width: 4),
-
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Theme.of(
-                            Get.context!,
-                          ).colorScheme.surface,
-
-                          foregroundColor: AppColor.kPrimaryColor,
-
-                          elevation: 0,
-
-                          side: BorderSide(color: AppColor.kBorderColor),
-                        ),
-                        onPressed: controller.printIdCard,
-
-                        icon: const Icon(Icons.print),
-
-                        label: Text(
-                          "Print",
-                          style: AppTheme.textStyle(
-                            color: AppColor.kPrimaryColor,
-                            size: 10,
-                            weight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
+                    _IDCardAction(
+                      label: "Print",
+                      icon: Icons.print,
+                      onPressed: controller.printIdCard,
                     ),
-
-                    const SizedBox(width: 4),
-
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Theme.of(
-                            Get.context!,
-                          ).colorScheme.surface,
-
-                          foregroundColor: AppColor.kPrimaryColor,
-
-                          elevation: 0,
-
-                          side: BorderSide(color: AppColor.kBorderColor),
-                        ),
-                        onPressed: controller.shareIdCard,
-
-                        icon: const Icon(Icons.share),
-
-                        label: Text(
-                          "Share",
-                          style: AppTheme.textStyle(
-                            color: AppColor.kPrimaryColor,
-                            size: 10,
-                            weight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
+                    _IDCardAction(
+                      label: "Share",
+                      icon: Icons.share,
+                      onPressed: controller.shareIdCard,
                     ),
                   ],
                 ),
@@ -219,10 +163,7 @@ class IDCardScreen extends StatelessWidget {
           const SizedBox(height: 20),
 
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 8,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
 
             decoration: BoxDecoration(
               color: AppColor.kPrimaryColor.withValues(alpha: 0.10),
@@ -232,10 +173,7 @@ class IDCardScreen extends StatelessWidget {
 
             child: Text(
               "${employee.firstName ?? ""} ${employee.lastName ?? ""}",
-              style: AppTheme.textStyle(
-                size: 24,
-                weight: FontWeight.w700,
-              ),
+              style: AppTheme.textStyle(size: 24, weight: FontWeight.w700),
             ),
           ),
 
@@ -275,12 +213,8 @@ class IDCardScreen extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
 
-            child: Image.asset(
-              AssetPath.logo,
-              height: 45,
-            ),
+            child: Image.asset(AssetPath.logo, height: 45),
           ),
-
 
           const SizedBox(height: 20),
         ],
@@ -326,10 +260,7 @@ class IDCardScreen extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
             ),
 
-            child: Image.asset(
-              AssetPath.logo,
-              height: 80,
-            ),
+            child: Image.asset(AssetPath.logo, height: 80),
           ),
 
           const SizedBox(height: 30),
@@ -497,5 +428,46 @@ class IDCardScreen extends StatelessWidget {
       default:
         return gender ?? "-";
     }
+  }
+}
+
+class _IDCardAction extends StatelessWidget {
+  const _IDCardAction({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = AppTheme.primaryColor(context);
+    const radius = BorderRadius.all(Radius.circular(16));
+    return GlassSurface(
+      radius: radius,
+      child: TextButton.icon(
+        onPressed: onPressed,
+        style: TextButton.styleFrom(
+          minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          foregroundColor: AppTheme.textColor(context),
+          shape: const RoundedRectangleBorder(borderRadius: radius),
+          textStyle: AppTheme.textStyle(
+            context: context,
+            size: 12,
+            weight: FontWeight.w600,
+          ),
+        ),
+        icon: GlassIconTile(
+          tint: accent,
+          size: 28,
+          child: Icon(icon, color: accent, size: 16),
+        ),
+        label: Text(label),
+      ),
+    );
   }
 }

@@ -1,7 +1,8 @@
+import '../../../shared/widgets/glass_surface.dart';
 import '../controllers/project_details_controller.dart';
 import '../../../shared/packages.dart';
-import '../../../shared/widgets/common_button.dart';
-import '../../../shared/widgets/common_outline_button.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/glass_form_controls.dart';
 import '../../../shared/widgets/common_confirmation_dialog.dart';
 import '../widgets/profile_detail_field.dart';
 import 'profile_detail_screen.dart';
@@ -30,6 +31,7 @@ class ProjectDetailsScreen extends GetView<ProjectDetailsController> {
   Widget build(BuildContext context) {
     return GetBuilder<ProjectDetailsController>(
       builder: (controller) {
+        final isEmpty = controller.titleControllers.isEmpty;
         return PopScope(
           canPop: !controller.isEditing,
           onPopInvokedWithResult: (didPop, result) {
@@ -40,8 +42,7 @@ class ProjectDetailsScreen extends GetView<ProjectDetailsController> {
           child: ProfileDetailScreen(
             title: "Projects",
             isEditing: controller.isEditing,
-            showActionButton: !controller.isEditing,
-            actionLabel: controller.titleControllers.isEmpty ? 'Add' : 'Edit',
+            showActionButton: !controller.isEditing && !isEmpty,
             status: ProfileSaveStatus(
               message: controller.recordSaveMessage,
               succeeded: controller.recordSaveSucceeded,
@@ -54,14 +55,23 @@ class ProjectDetailsScreen extends GetView<ProjectDetailsController> {
                 Get.back();
               }
             },
-            onEditSave: () {
-              controller.enableEdit();
-              if (controller.titleControllers.isEmpty) {
-                controller.newProject();
-              }
-            },
-            onAdd: controller.isEditing && !controller.isSavingRecords
+            onEditSave: controller.enableEdit,
+            onAdd:
+                !isEmpty && controller.isEditing && !controller.isSavingRecords
                 ? controller.newProject
+                : null,
+            emptyState: isEmpty
+                ? EmptyState(
+                    title: 'No projects',
+                    icon: Icons.folder_open_outlined,
+                    scrollable: true,
+                    onAdd: controller.isSavingRecords
+                        ? null
+                        : () {
+                            controller.enableEdit();
+                            controller.newProject();
+                          },
+                  )
                 : null,
             fields: [
               ...List.generate(controller.titleControllers.length, (index) {
@@ -81,14 +91,10 @@ class ProjectDetailsScreen extends GetView<ProjectDetailsController> {
                             !controller.isAddPressed));
 
                 return Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                  child: Card(
-                    elevation: 0,
-                    margin: EdgeInsets.zero,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(color: Theme.of(context).primaryColor),
-                    ),
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: GlassSurface(
+                    radius: BorderRadius.circular(18),
+                    tint: Theme.of(context).primaryColor,
                     child: Theme(
                       data: Theme.of(context).copyWith(
                         dividerColor: Colors.transparent,
@@ -96,6 +102,12 @@ class ProjectDetailsScreen extends GetView<ProjectDetailsController> {
                         highlightColor: Colors.transparent,
                       ),
                       child: ExpansionTile(
+                        expansionAnimationStyle:
+                            MediaQuery.disableAnimationsOf(context)
+                            ? AnimationStyle.noAnimation
+                            : const AnimationStyle(
+                                duration: Duration(milliseconds: 150),
+                              ),
                         key: ObjectKey(row),
                         initiallyExpanded: controller.expandedIndex == index,
                         onExpansionChanged: (expanded) {
@@ -115,13 +127,15 @@ class ProjectDetailsScreen extends GetView<ProjectDetailsController> {
                           children: [
                             if (canDelete)
                               IconButton(
-                                splashRadius: 20,
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(),
-                                icon: const Icon(
-                                  Icons.delete_outline,
-                                  color: Colors.red,
-                                  size: 22,
+                                tooltip: 'Delete project',
+                                icon: const GlassIconTile(
+                                  size: 32,
+                                  tint: Colors.red,
+                                  child: Icon(
+                                    Icons.delete_outline,
+                                    color: Colors.red,
+                                    size: 18,
+                                  ),
                                 ),
                                 onPressed: () async {
                                   if (isNewEntry) {
@@ -132,8 +146,7 @@ class ProjectDetailsScreen extends GetView<ProjectDetailsController> {
                                   final confirmed =
                                       await CommonConfirmationDialog.show(
                                         title: "Delete Project",
-                                        message:
-                                            "Are you sure you want to delete this project?",
+                                        message: "Are you sure you want to delete this project?",
                                         positiveText: "Delete",
                                         negativeText: "Cancel",
                                         positiveColor: Colors.red,
@@ -227,15 +240,16 @@ class ProjectDetailsScreen extends GetView<ProjectDetailsController> {
                       if (controller.isAddPressed ||
                           controller.hasExistingFieldEdits ||
                           controller.hasSavedRows) ...[
-                        CommonButton(
-                          text: "Save Project",
-                          onTap: () => _handleSave(controller),
+                        GlassFormButton(
+                          label: "Save Project",
+                          onPressed: () => _handleSave(controller),
                         ),
                         const SizedBox(height: 12),
                       ],
-                      CommonOutlineButton(
-                        text: "Cancel",
-                        onTap: controller.cancelEdit,
+                      GlassFormButton(
+                        label: "Cancel",
+                        filled: false,
+                        onPressed: controller.cancelEdit,
                       ),
                     ],
                   ),

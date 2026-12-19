@@ -5,13 +5,16 @@
  *
  */
 
+import '../../../shared/widgets/glass_surface.dart';
+import '../../../shared/widgets/glass_heading_text.dart';
+
 import 'package:hrms_ys/app/shared/widgets/common_app_bar.dart';
 
 import '../../dashboard/controllers/dashboard_controller.dart';
 import '../../attendance/widgets/biometric_attendance_setting.dart';
 import '../controllers/profile_controller.dart';
 import '../../../shared/packages.dart';
-import '../../../shared/widgets/common_social_icon.dart';
+import '../../../shared/widgets/company_social_links.dart';
 import '../../../shared/widgets/common_svg_icon.dart';
 
 import '../../../shared/widgets/scroll_aware_app_bar_scaffold.dart';
@@ -21,77 +24,72 @@ class ProfileScreen extends GetView<ProfileController> {
 
   @override
   Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
     return ScrollAwareAppBarScaffold(
+      glassHeader: true,
       appBar: CommonAppBar(title: "Profile", showBackButton: false),
       body: GetBuilder<ProfileController>(
         builder: (controller) {
           return SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              20,
+              20,
+              20 + MediaQuery.paddingOf(context).bottom,
+            ),
 
             child: Column(
               children: [
-
-
                 /// PROFILE IMAGE
                 Stack(
                   alignment: Alignment.bottomRight,
 
                   children: [
-                    Container(
-                      width: 142,
-                      height: 142,
+                    GlassSurface(
+                      padding: const EdgeInsets.all(6),
+                      radius: const BorderRadius.all(Radius.circular(77)),
+                      tint: primary,
+                      emphasized: true,
+                      child: SizedBox.square(
+                        dimension: 142,
+                        child: ClipOval(
+                          child: controller.profileImageUrl.isNotEmpty
+                              ? Image.network(
+                                  controller.profileImageUrl,
+                                  fit: BoxFit.cover,
+                                  key: ValueKey(controller.profileImageUrl),
+                                  loadingBuilder: (context, child, progress) {
+                                    if (progress == null) return child;
 
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-
-                        border: Border.all(
-                          color: Theme.of(context).colorScheme.primary,
-                          width: 2,
+                                    return const Center(
+                                      child: CircularProgressIndicator(),
+                                    );
+                                  },
+                                  errorBuilder: (_, _, _) {
+                                    return Image.asset(
+                                      AssetPath.defaultProfile,
+                                      fit: BoxFit.cover,
+                                    );
+                                  },
+                                )
+                              : Image.asset(
+                                  AssetPath.defaultProfile,
+                                  fit: BoxFit.cover,
+                                ),
                         ),
-                      ),
-
-                      child: ClipOval(
-                        child: controller.profileImageUrl.isNotEmpty
-                            ? Image.network(
-                                controller.profileImageUrl,
-                                fit: BoxFit.cover,
-                                key: ValueKey(controller.profileImageUrl),
-                                loadingBuilder: (context, child, progress) {
-                                  if (progress == null) return child;
-
-                                  return const Center(
-                                    child: CircularProgressIndicator(),
-                                  );
-                                },
-                                errorBuilder: (_, __, ___) {
-                                  return Image.asset(
-                                    AssetPath.defaultProfile,
-                                    fit: BoxFit.cover,
-                                  );
-                                },
-                              )
-                            : Image.asset(
-                                AssetPath.defaultProfile,
-                                fit: BoxFit.cover,
-                              ),
                       ),
                     ),
 
-                    InkWell(
-                      onTap: controller.changeProfilePhoto,
-
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primary,
-
-                          shape: BoxShape.circle,
-                        ),
-
-                        child: const Icon(
+                    GlassSurface(
+                      radius: BorderRadius.circular(24),
+                      tint: primary,
+                      emphasized: true,
+                      child: IconButton(
+                        tooltip: "Edit profile photo",
+                        onPressed: controller.changeProfilePhoto,
+                        icon: Icon(
                           Icons.edit_outlined,
-                          color: Colors.white,
+                          color: AppTheme.iconColor(context),
                           size: 18,
                         ),
                       ),
@@ -101,9 +99,10 @@ class ProfileScreen extends GetView<ProfileController> {
 
                 const SizedBox(height: 20),
 
-                Text(
+                GlassHeadingText(
                   controller.userName,
-                  style: AppTheme.textStyle(size: 24, weight: FontWeight.bold),
+                  fontSize: 24,
+                  maxLines: 2,
                 ),
 
                 const SizedBox(height: 5),
@@ -221,7 +220,6 @@ class ProfileScreen extends GetView<ProfileController> {
                       icon: AssetPath.holidayIcon,
                       onTap: controller.openHoliday,
                     ),
-
                   ],
                 ),
 
@@ -273,14 +271,20 @@ class ProfileScreen extends GetView<ProfileController> {
                     context,
                     title: "Biometric attendance",
                     icon: Icons.fingerprint,
-                    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    minHeight: 68,
+                    fontSize: 14,
                     onTap: () => onChanged(!enabled),
                     trailing: Switch(
                       value: enabled,
-                      thumbColor: const WidgetStatePropertyAll(AppColor.kPrimaryColor),
+                      thumbColor: const WidgetStatePropertyAll(
+                        AppColor.kPrimaryColor,
+                      ),
                       trackColor: WidgetStateProperty.resolveWith(
                         (states) => AppColor.kPrimaryColor.withValues(
-                          alpha: states.contains(WidgetState.selected) ? .45 : .12,
+                          alpha: states.contains(WidgetState.selected)
+                              ? .45
+                              : .12,
                         ),
                       ),
                       trackOutlineColor: const WidgetStatePropertyAll(
@@ -317,19 +321,22 @@ class ProfileScreen extends GetView<ProfileController> {
                 InkWell(
                   onTap: controller.openPrivacyPolicy,
 
-                  child: Container(
+                  child: GlassSurface(
+                    radius: BorderRadius.circular(18),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 18,
                       vertical: 18,
                     ),
 
-                    decoration: _cardDecoration(context),
-
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.privacy_tip_outlined,
-                          color: Theme.of(context).colorScheme.secondary,
+                        GlassIconTile(
+                          size: 32,
+                          child: Icon(
+                            Icons.privacy_tip_outlined,
+                            size: 18,
+                            color: Theme.of(context).colorScheme.secondary,
+                          ),
                         ),
 
                         const SizedBox(width: 12),
@@ -355,26 +362,28 @@ class ProfileScreen extends GetView<ProfileController> {
                   ),
                 ),
 
-
                 const SizedBox(height: 20),
 
                 /// LOGOUT
                 InkWell(
                   onTap: controller.logout,
 
-                  child: Container(
+                  child: GlassSurface(
+                    radius: BorderRadius.circular(18),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 18,
                       vertical: 18,
                     ),
 
-                    decoration: _cardDecoration(context),
-
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.logout,
-                          color: Theme.of(context).colorScheme.secondary,
+                        GlassIconTile(
+                          size: 32,
+                          child: Icon(
+                            Icons.logout,
+                            size: 18,
+                            color: Theme.of(context).colorScheme.secondary,
+                          ),
                         ),
 
                         const SizedBox(width: 12),
@@ -400,9 +409,7 @@ class ProfileScreen extends GetView<ProfileController> {
                   ),
                 ),
 
-                const SizedBox(height: 60),
-
-                const SizedBox(height: 10),
+                const SizedBox(height: 32),
 
                 Text(
                   "FOLLOW US ON",
@@ -411,38 +418,7 @@ class ProfileScreen extends GetView<ProfileController> {
 
                 const SizedBox(height: 20),
 
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-
-                  children: [
-                    CommonSocialIcon(
-                      imagePath: AssetPath.instagramIcon,
-                      url: "https://www.instagram.com/tysindia/",
-                    ),
-
-                    const SizedBox(width: 15),
-
-                    CommonSocialIcon(
-                      imagePath: AssetPath.linkedinIcon,
-                      url:
-                          "https://www.linkedin.com/company/theyellowstrawberry/",
-                    ),
-
-                    const SizedBox(width: 15),
-
-                    CommonSocialIcon(
-                      imagePath: AssetPath.facebookIcon,
-                      url: "https://facebook.com",
-                    ),
-
-                    const SizedBox(width: 15),
-
-                    CommonSocialIcon(
-                      imagePath: AssetPath.xIcon,
-                      url: "https://x.com/tysindia",
-                    ),
-                  ],
-                ),
+                const CompanySocialLinks(),
 
                 const SizedBox(height: 20),
                 Text(
@@ -467,20 +443,23 @@ class ProfileScreen extends GetView<ProfileController> {
     return InkWell(
       onTap: onTap,
 
-      child: Container(
-        decoration: _cardDecoration(context),
+      child: GlassSurface(
+        radius: BorderRadius.circular(18),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
 
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
 
           children: [
-            CommonSvgIcon(
-              asset: icon,
-              size: 28,
-              color: Theme.of(context).colorScheme.secondary,
+            GlassIconTile(
+              child: CommonSvgIcon(
+                asset: icon,
+                size: 22,
+                color: Theme.of(context).colorScheme.secondary,
+              ),
             ),
 
-            const SizedBox(height: 15),
+            const SizedBox(height: 8),
 
             Text(
               title,
@@ -503,57 +482,50 @@ class ProfileScreen extends GetView<ProfileController> {
     required IconData icon,
     required VoidCallback onTap,
     Widget? trailing,
-    EdgeInsetsGeometry padding =
-        const EdgeInsets.symmetric(horizontal: 15, vertical: 18),
+    double minHeight = 0,
+    double fontSize = 10,
+    EdgeInsetsGeometry padding = const EdgeInsets.symmetric(
+      horizontal: 15,
+      vertical: 18,
+    ),
   }) {
     return InkWell(
       onTap: onTap,
 
-      child: Container(
+      child: GlassSurface(
+        radius: BorderRadius.circular(18),
         padding: padding,
 
-        decoration: _cardDecoration(context),
-
-        child: Row(
-          children: [
-            Icon(icon, color: Theme.of(context).colorScheme.secondary),
-
-            const SizedBox(width: 10),
-
-            Expanded(
-              child: Text(
-                title,
-                style: AppTheme.textStyle(
-                  size: 10,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: minHeight),
+          child: Row(
+            children: [
+              GlassIconTile(
+                size: 32,
+                child: Icon(
+                  icon,
                   color: Theme.of(context).colorScheme.secondary,
-                  weight: FontWeight.w600,
+                  size: 18,
                 ),
               ),
-            ),
-            ?trailing,
-          ],
+
+              const SizedBox(width: 10),
+
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTheme.textStyle(
+                    size: fontSize,
+                    color: Theme.of(context).colorScheme.secondary,
+                    weight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              ?trailing,
+            ],
+          ),
         ),
       ),
-    );
-  }
-
-  BoxDecoration _cardDecoration(BuildContext context) {
-    return BoxDecoration(
-      color: Theme.of(context).colorScheme.surface,
-
-      borderRadius: BorderRadius.circular(18),
-
-      boxShadow: [
-        BoxShadow(
-          color: Theme.of(
-            context,
-          ).colorScheme.onSurface.withValues(alpha: 0.05),
-
-          blurRadius: 10,
-
-          offset: const Offset(0, 2),
-        ),
-      ],
     );
   }
 }

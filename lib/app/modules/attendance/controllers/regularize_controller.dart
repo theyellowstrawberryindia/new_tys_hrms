@@ -5,6 +5,7 @@
  *
  */
 
+import '../../../shared/widgets/glass_pickers.dart';
 import 'package:hrms_ys/app/modules/attendance/services/attendance_reminder_service.dart';
 
 import 'dart:io';
@@ -85,7 +86,7 @@ class RegularizeController extends GetxController {
   }
 
   Future<void> pickCheckInTime() async {
-    final picked = await showTimePicker(
+    final picked = await showGlassTimePicker(
       context: Get.context!,
 
       initialTime: TimeOfDay.now(),
@@ -99,7 +100,7 @@ class RegularizeController extends GetxController {
   }
 
   Future<void> pickCheckOutTime() async {
-    final picked = await showTimePicker(
+    final picked = await showGlassTimePicker(
       context: Get.context!,
 
       initialTime: TimeOfDay.now(),

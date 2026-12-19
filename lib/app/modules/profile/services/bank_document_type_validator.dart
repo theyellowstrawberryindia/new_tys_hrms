@@ -3,13 +3,14 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 enum BankDocumentType {
-  pan('PAN card'),
-  aadhaar('Aadhaar card'),
-  bankProof('cancelled cheque or passbook');
+  pan('PAN card', 'pan_img'),
+  aadhaar('Aadhaar card', 'aadhar_img'),
+  bankProof('cancelled cheque or passbook', 'bank_passbook_img');
 
-  const BankDocumentType(this.label);
+  const BankDocumentType(this.label, this.field);
 
   final String label;
+  final String field;
 }
 
 class BankDocumentTypeValidator {
@@ -42,9 +43,8 @@ class BankDocumentTypeValidator {
       r'\b(?:CHEQUE|CHEQUE NO|CANCELLED|PAY TO THE ORDER OF|A/C PAYEE)\b',
     ).hasMatch(text);
     final passbookLabel = RegExp(r'\bPASS[ -]?BOOK\b').hasMatch(text);
-    final accountLabel = RegExp(
-      r'\b(?:ACCOUNT|A/C)\s*(?:NO|NUMBER)\b',
-    ).hasMatch(text);
+    final accountLabel = RegExp(r'\b(?:ACCOUNT|A/C)\s*(?:NO|NUMBER)\b')
+        .hasMatch(text);
 
     return switch (expected) {
       BankDocumentType.pan =>

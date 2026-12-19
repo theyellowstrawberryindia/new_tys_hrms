@@ -1,22 +1,26 @@
 import 'package:hrms_ys/app/shared/packages.dart';
 
+import '../../../shared/widgets/empty_state.dart';
+
 import '../controllers/leave_data_controller.dart';
 import '../data/models/leave_data.dart';
 import '../../../shared/widgets/common_app_bar.dart';
+import '../../../shared/widgets/glass_dropdown.dart';
+import '../../../shared/widgets/glass_form_controls.dart';
+import '../../../shared/widgets/glass_surface.dart';
+import '../../../shared/widgets/scroll_aware_app_bar_scaffold.dart';
 
 class LeaveDataPage extends GetView<LeaveDataController> {
   const LeaveDataPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Get.isDarkMode;
-
-    return Scaffold(
+    return ScrollAwareAppBarScaffold(
+      glassHeader: true,
+      hideOnScroll: false,
       appBar: const CommonAppBar(title: 'Leave Data'),
-      backgroundColor: isDark
-          ? AppColor.kDarkPrimaryBGColor
-          : AppColor.kLightPrimaryBGColor,
       body: SafeArea(
+        top: false,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -38,83 +42,38 @@ class LeaveDataToolbar extends GetView<LeaveDataController> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Get.isDarkMode;
-    final cardColor = isDark
-        ? AppColor.kDarkCardColor
-        : AppColor.kLightCardColor;
-    final textColor = isDark
-        ? AppColor.kDarkTextColor
-        : AppColor.kLightTextColor;
-
-    return Row(
-      children: [
-        Obx(() {
-          if (controller.terms.isEmpty) return const SizedBox.shrink();
-
-          return Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: cardColor,
-              border: Border.all(color: AppColor.kBorderColor),
-              borderRadius: BorderRadius.circular(30),
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<LeaveTerm>(
-                value: controller.selectedTerm.value,
-                dropdownColor: cardColor,
-                style: TextStyle(color: textColor, fontSize: 14),
-                items: controller.terms
-                    .map(
-                      (t) => DropdownMenuItem(value: t, child: Text(t.label)),
-                    )
-                    .toList(),
+    return Obx(() {
+      final selected = controller.selectedTerm.value;
+      return GlassSurface(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            Expanded(
+              child: GlassDropdown<LeaveTerm>(
+                value: selected,
+                options: {
+                  for (final term in controller.terms) term: term.label,
+                },
+                icon: Icons.calendar_today_outlined,
+                tooltip: 'Select leave term',
+                expanded: true,
                 onChanged: controller.onTermChanged,
               ),
             ),
-          );
-        }),
-        const SizedBox(width: 12),
-        _FilterButton(onTap: controller.onFilterPressed),
-      ],
-    );
-  }
-}
-
-class _FilterButton extends StatelessWidget {
-  final VoidCallback onTap;
-
-  const _FilterButton({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(6),
-      onTap: onTap,
-      child: Container(
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(30),
-          gradient: const LinearGradient(
-            colors: [
-              AppColor.kButtonLinearColor_1,
-              AppColor.kButtonLinearColor_2,
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
+            const SizedBox(width: 10),
+            SizedBox(
+              width: 92,
+              child: GlassFormButton(
+                label: 'Filter',
+                onPressed: selected == null || controller.terms.isEmpty
+                    ? null
+                    : controller.onFilterPressed,
+              ),
+            ),
+          ],
         ),
-        child: const Text(
-          'Filter',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
-          ),
-        ),
-      ),
-    );
+      );
+    });
   }
 }
 
@@ -134,11 +93,9 @@ class LeaveDataTable extends GetView<LeaveDataController> {
       }
 
       if (controller.rows.isEmpty) {
-        return Center(
-          child: Text(
-            '',
-            style: AppTheme.textStyle(color: AppColor.kGrayTextColor),
-          ),
+        return const EmptyState(
+          title: 'No leave records',
+          icon: Icons.event_busy_outlined,
         );
       }
 
@@ -146,21 +103,20 @@ class LeaveDataTable extends GetView<LeaveDataController> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.zero,
         itemCount: controller.rows.length,
-        separatorBuilder: (_, _) =>
-            Divider(color: AppColor.kBorderColor, height: 1),
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
           final row = controller.rows[index];
           final color = controller.getStatusColor(row.attStatus);
 
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+          return GlassSurface(
+            padding: const EdgeInsets.all(16),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 /// STATUS ICON
-                Icon(
-                  _getIcon(row.attStatus),
-                  color: controller.getStatusColor(row.attStatus),
+                GlassIconTile(
+                  tint: color,
+                  child: Icon(_getIcon(row.attStatus), color: color, size: 20),
                 ),
                 const SizedBox(width: 12),
 
@@ -335,12 +291,10 @@ class LeaveDataTable extends GetView<LeaveDataController> {
   }
 
   Widget _statusChip(String text, Color color) {
-    return Container(
+    return GlassSurface(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(30),
-      ),
+      radius: BorderRadius.circular(30),
+      tint: color,
       child: Text(
         text,
         style: AppTheme.textStyle(

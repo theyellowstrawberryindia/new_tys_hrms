@@ -6,237 +6,169 @@
  */
 
 import 'dart:io';
-import 'package:hrms_ys/app/modules/attendance/controllers/regularize_controller.dart';
+
 import '../../../shared/packages.dart';
 import '../../../shared/widgets/common_app_bar.dart';
-import '../../../shared/widgets/common_button.dart';
 import '../../../shared/widgets/common_textfield.dart';
+import '../../../shared/widgets/glass_form_controls.dart';
+import '../../../shared/widgets/glass_input_decoration.dart';
+import '../../../shared/widgets/glass_dropdown.dart';
+import '../../../shared/widgets/glass_surface.dart';
 import '../../../shared/widgets/label.dart';
+import '../../../shared/widgets/scroll_aware_app_bar_scaffold.dart';
+import '../controllers/regularize_controller.dart';
 
 class RegularizeScreen extends GetView<RegularizeController> {
   const RegularizeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final iconColor = AppTheme.iconColor(context);
+    final clockIcon = Padding(
+      padding: const EdgeInsets.all(6),
+      child: GlassIconTile(
+        size: 32,
+        child: Icon(Icons.access_time, size: 18, color: iconColor),
+      ),
+    );
+
     return GestureDetector(
-      onTap: (){
-        FocusManager.instance.primaryFocus?.unfocus();
-      },
-      child: Scaffold(
-        appBar: const CommonAppBar(title: "Regularize"),
-
+      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+      child: ScrollAwareAppBarScaffold(
+        glassHeader: true,
+        hideOnScroll: false,
+        appBar: const CommonAppBar(
+          title: "Regularize",
+          leading: GlassFormCloseButton(),
+        ),
         body: SafeArea(
+          top: false,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Label(text: "Email*"),
-
-                const SizedBox(height: 8),
-
-                CommonTextField(
-                  controller: controller.regularizeEmailController,
-
-                  hintText: "",
-
-                  focusNode: FocusNode(),
-
-                  isFocused: false,
-
-                  readOnly: true,
-                ),
-
-                const SizedBox(height: 20),
-
-                Label(text: "Date*"),
-
-                const SizedBox(height: 8),
-
-                CommonTextField(
-                  controller: controller.regularizeDateController,
-
-                  hintText: "",
-
-                  focusNode: FocusNode(),
-
-                  isFocused: false,
-
-                  readOnly: true,
-                ),
-
-                const SizedBox(height: 20),
-
-                Label(text: "Regularization Type*"),
-
-                const SizedBox(height: 8),
-
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-
-                  decoration: BoxDecoration(
-                    border: Border.all(color: AppColor.kPrimaryColor),
-                    borderRadius: BorderRadius.circular(30),
-                  ),
-
-                  child: DropdownButtonHideUnderline(
-                    child: GetBuilder<RegularizeController>(
-                      builder: (c) {
-                        return DropdownButton<String>(
+                GlassSurface(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Label(text: "Email*"),
+                      const SizedBox(height: 8),
+                      CommonTextField(
+                        controller: controller.regularizeEmailController,
+                        hintText: "",
+                        isFocused: false,
+                        readOnly: true,
+                      ),
+                      const SizedBox(height: 16),
+                      Label(text: "Date*"),
+                      const SizedBox(height: 8),
+                      CommonTextField(
+                        controller: controller.regularizeDateController,
+                        hintText: "",
+                        isFocused: false,
+                        readOnly: true,
+                      ),
+                      const SizedBox(height: 16),
+                      Label(text: "Regularization Type*"),
+                      const SizedBox(height: 8),
+                      GetBuilder<RegularizeController>(
+                        builder: (c) => GlassDropdown<String>(
                           value: c.selectedRegularizationType,
-
-                          isExpanded: true,
-
-                          items: [
-                            DropdownMenuItem(
-                              value: "Select",
-                              child: Text("Select", style: AppTheme.textStyle()),
-                            ),
-
-                            DropdownMenuItem(
-                              value: "Fullday",
-                              child: Text(
-                                "Full Day",
-                                style: AppTheme.textStyle(),
-                              ),
-                            ),
-
-                            DropdownMenuItem(
-                              value: "Halfday",
-                              child: Text(
-                                "Half Day",
-                                style: AppTheme.textStyle(),
-                              ),
-                            ),
-                          ],
-
-                          onChanged: (value) {
-                            if (value == null) return;
-                            c.changeRegularizationType(value);
+                          options: const {
+                            "Select": "Select",
+                            "Fullday": "Full Day",
+                            "Halfday": "Half Day",
                           },
-                        );
-                      },
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 20),
-
-                Label(text: "Check In Time*"),
-
-                const SizedBox(height: 8),
-
-                CommonTextField(
-                  controller: controller.checkInController,
-
-                  hintText: "00:00",
-
-                  focusNode: FocusNode(),
-
-                  isFocused: false,
-
-                  readOnly: true,
-
-                  prefixIcon: const Icon(Icons.access_time),
-
-                  onTap: controller.pickCheckInTime,
-                ),
-
-                const SizedBox(height: 20),
-
-                Label(text: "Check Out Time*"),
-
-                const SizedBox(height: 8),
-
-                CommonTextField(
-                  controller: controller.checkOutController,
-
-                  hintText: "00:00",
-
-                  focusNode: FocusNode(),
-
-                  isFocused: false,
-
-                  readOnly: true,
-
-                  prefixIcon: const Icon(Icons.access_time),
-
-                  onTap: controller.pickCheckOutTime,
-                ),
-
-                const SizedBox(height: 20),
-
-                Label(text: "Reason*"),
-
-                const SizedBox(height: 8),
-
-                TextFormField(
-                  controller: controller.regularizeReasonController,
-
-                  maxLines: 4,
-
-                  decoration: InputDecoration(
-                    hintText: "Enter reason here",
-
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  style: AppTheme.textStyle(),
-                ),
-
-                const SizedBox(height: 20),
-
-                Label(text: "Choose File (Optional)"),
-
-                const SizedBox(height: 12),
-
-                GetBuilder<RegularizeController>(
-                  builder: (c) {
-                    return Column(
-                      children: [
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
+                          icon: Icons.event_note_outlined,
+                          tooltip: "Select regularization type",
+                          expanded: true,
+                          onChanged: c.changeRegularizationType,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Label(text: "Check In Time*"),
+                      const SizedBox(height: 8),
+                      CommonTextField(
+                        controller: controller.checkInController,
+                        hintText: "00:00",
+                        isFocused: false,
+                        readOnly: true,
+                        styleReadOnly: false,
+                        prefixIcon: clockIcon,
+                        onTap: controller.pickCheckInTime,
+                      ),
+                      const SizedBox(height: 16),
+                      Label(text: "Check Out Time*"),
+                      const SizedBox(height: 8),
+                      CommonTextField(
+                        controller: controller.checkOutController,
+                        hintText: "00:00",
+                        isFocused: false,
+                        readOnly: true,
+                        styleReadOnly: false,
+                        prefixIcon: clockIcon,
+                        onTap: controller.pickCheckOutTime,
+                      ),
+                      const SizedBox(height: 16),
+                      Label(text: "Reason*"),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: controller.regularizeReasonController,
+                        maxLines: 4,
+                        decoration: glassInputDecoration(
+                          context,
+                          hintText: "Enter reason here",
+                        ),
+                        style: AppTheme.textStyle(context: context),
+                      ),
+                      const SizedBox(height: 16),
+                      Label(text: "Choose File (Optional)"),
+                      const SizedBox(height: 12),
+                      GetBuilder<RegularizeController>(
+                        builder: (c) => Wrap(
+                          spacing: 12,
+                          runSpacing: 12,
                           children: [
-                            GestureDetector(
-                              onTap: controller.pickRegularizeImage,
-                              child: Container(
-                                width: 80,
-                                height: 80,
-                                decoration: BoxDecoration(
-                                  border: Border.all(),
-                                  borderRadius: BorderRadius.circular(12),
+                            GlassSurface(
+                              radius: BorderRadius.circular(16),
+                              child: SizedBox.square(
+                                dimension: 80,
+                                child: IconButton(
+                                  tooltip: 'Choose file',
+                                  onPressed: c.pickRegularizeImage,
+                                  icon: GlassIconTile(
+                                    child: Icon(
+                                      Icons.add_a_photo,
+                                      color: iconColor,
+                                      size: 20,
+                                    ),
+                                  ),
                                 ),
-                                child: const Icon(Icons.add_a_photo),
                               ),
                             ),
-
-                            if (c.selectedImage != null)
-                              Container(
-                                margin: const EdgeInsets.only(top: 10),
-                                height: 80,
-                                width: 80,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
-                                  image: DecorationImage(
-                                    image: FileImage(File(c.selectedImage!.path)),
-                                    fit: BoxFit.cover,
-                                  ),
+                            if (c.selectedImage case final image?)
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(16),
+                                child: Image.file(
+                                  File(image.path),
+                                  width: 80,
+                                  height: 80,
+                                  fit: BoxFit.cover,
                                 ),
                               ),
                           ],
                         ),
-                      ],
-                    );
-                  },
+                      ),
+                    ],
+                  ),
                 ),
-
-                const SizedBox(height: 20),
-
-                CommonButton(text: "Submit", onTap: controller.submitRegularize),
+                const SizedBox(height: 16),
+                GlassFormButton(
+                  label: "Submit",
+                  onPressed: controller.submitRegularize,
+                ),
               ],
             ),
           ),

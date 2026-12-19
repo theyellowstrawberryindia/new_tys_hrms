@@ -48,7 +48,7 @@ class LeaveDataController extends GetxController {
         await _fetchTermDetails(terms.first.id);
       } else {
         rows.clear();
-        errorMessage.value = 'No leave terms found.';
+        selectedTerm.value = null;
       }
     } catch (e) {
       errorMessage.value = 'Failed to load leave terms: $e';
@@ -72,9 +72,6 @@ class LeaveDataController extends GetxController {
       final json = await leaveDataRepository.getLeaveTermDetails(termId);
       final response = AttendanceListResponse.fromJson(json);
       rows.assignAll(response.data ?? []);
-      if (rows.isEmpty) {
-        errorMessage.value = 'No leave data for this term.';
-      }
     } catch (e) {
       errorMessage.value = 'Failed to load leave data: $e';
     }

@@ -6,6 +6,8 @@
  */
 
 import '../packages.dart';
+import 'glass_surface.dart';
+import 'glass_heading_text.dart';
 
 class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
@@ -17,6 +19,7 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? action;
 
   final List<Widget>? actions;
+  final Widget? leading;
 
   const CommonAppBar({
     super.key,
@@ -25,30 +28,25 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.onBack,
     this.action,
     this.actions,
+    this.leading,
   });
 
   @override
   Widget build(BuildContext context) {
     return AppBar(
       centerTitle: true,
-
       automaticallyImplyLeading: false,
 
-      leading: showBackButton
-          ? IconButton(
-              onPressed: onBack ?? () => Get.back(),
-
-              icon: const Icon(Icons.arrow_back_ios_new),
-            )
-          : null,
-      title: Text(
-        title,
-        style: AppTheme.textStyle(
-          context: context,
-          size: 20,
-          weight: FontWeight.w700,
-        ),
-      ),
+      leading:
+          leading ??
+          (showBackButton
+              ? IconButton(
+                  onPressed: onBack ?? () => Get.back(),
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  icon: const GlassIconTile(size: 34, child: BackButtonIcon()),
+                )
+              : null),
+      title: GlassHeadingText(title, fontSize: 20),
 
       actions: actions ?? [action ?? const SizedBox(width: 50)],
     );

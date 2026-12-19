@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:hrms_ys/app/shared/loader/loader.dart';
 import 'package:hrms_ys/app/shared/services/image_upload_flow.dart';
 
 void main() {
@@ -19,20 +20,25 @@ void main() {
       final success = Completer<String>();
       final result = start(success);
       await tester.pump();
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(AppLoadingIndicator), findsOneWidget);
+      final ring = tester.widget<CircularProgressIndicator>(
+        find.byType(CircularProgressIndicator),
+      );
+      expect(ring.value, isNull);
+      expect(find.byType(Image), findsOneWidget);
       success.complete('done');
       expect(await result, 'done');
       await tester.pumpAndSettle();
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(AppLoadingIndicator), findsNothing);
 
       final failure = Completer<String>();
       final error = expectLater(start(failure), throwsStateError);
       await tester.pump();
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(AppLoadingIndicator), findsOneWidget);
       failure.completeError(StateError('Upload failed'));
       await error;
       await tester.pumpAndSettle();
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(AppLoadingIndicator), findsNothing);
       expect(find.text('Upload screen'), findsOneWidget);
     },
   );

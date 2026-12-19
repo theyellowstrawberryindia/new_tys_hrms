@@ -101,7 +101,7 @@ class UpdateController extends GetxController {
     }
   }
 
-  void openNotificationDetail(dynamic item) {
+  void openNotificationDetail(UpdateItem item) {
     Get.to(
           () => ApprovalDetailScreen(
         item: item,

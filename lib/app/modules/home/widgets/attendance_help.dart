@@ -1,4 +1,6 @@
+import '../../../shared/widgets/glass_bottom_sheet.dart';
 import '../../../shared/packages.dart';
+import '../../../shared/widgets/glass_surface.dart';
 import '../../attendance/services/background_office_exit.dart';
 
 class AttendanceHelp extends StatefulWidget {
@@ -52,10 +54,11 @@ class _AttendanceHelpState extends State<AttendanceHelp> {
 
   void _openHelp() {
     _dismissTip();
-    showModalBottomSheet<void>(
+    showGlassBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
+      frosted: false,
       builder: (context) => SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -65,7 +68,11 @@ class _AttendanceHelpState extends State<AttendanceHelp> {
             children: [
               Text(
                 'How attendance works',
-                style: AppTheme.textStyle(size: 20, weight: FontWeight.w700),
+                style: AppTheme.textStyle(
+                  context: context,
+                  size: 20,
+                  weight: FontWeight.w700,
+                ),
               ),
               const SizedBox(height: 16),
               const _HelpItem(
@@ -103,8 +110,9 @@ class _AttendanceHelpState extends State<AttendanceHelp> {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Allow background location to detect office exits while your phone is locked.',
+                          style: AppTheme.textStyle(context: context),
                         ),
                         TextButton(
                           onPressed: BackgroundOfficeExit.requestAccess,
@@ -137,18 +145,16 @@ class _AttendanceHelpState extends State<AttendanceHelp> {
         final showTip = _showTip != null && snapshot.data == true;
         return Align(
           alignment: Alignment.centerRight,
-          child: IconButton(
-            tooltip: 'Attendance help',
-            onPressed: _openHelp,
-            color: AppColor.kPrimaryColor,
-            style: showTip
-                ? IconButton.styleFrom(
-                    backgroundColor: AppColor.kPrimaryColor.withValues(
-                      alpha: .12,
-                    ),
-                  )
-                : null,
-            icon: const Icon(Icons.help_outline),
+          child: GlassSurface(
+            radius: const BorderRadius.all(Radius.circular(24)),
+            emphasized: showTip,
+            frosted: true,
+            child: IconButton(
+              tooltip: 'Attendance help',
+              onPressed: _openHelp,
+              color: AppTheme.iconColor(context),
+              icon: const Icon(Icons.help_outline),
+            ),
           ),
         );
       },
@@ -169,11 +175,41 @@ class _HelpItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: AppColor.kPrimaryColor),
-      title: Text(title, style: AppTheme.textStyle(weight: FontWeight.w600)),
-      subtitle: Text(description, style: AppTheme.textStyle(size: 14)),
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GlassIconTile(
+            size: 38,
+            child: Icon(icon, color: AppTheme.iconColor(context), size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: AppTheme.textStyle(
+                    context: context,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  description,
+                  style: AppTheme.textStyle(
+                    context: context,
+                    color: colors.onSurface,
+                  ).copyWith(height: 1.45),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

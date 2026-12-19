@@ -1,7 +1,8 @@
+import '../../../shared/widgets/glass_surface.dart';
 import '../controllers/work_experience_controller.dart';
 import '../../../shared/packages.dart';
-import '../../../shared/widgets/common_button.dart';
-import '../../../shared/widgets/common_outline_button.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/glass_form_controls.dart';
 import '../../../shared/widgets/common_confirmation_dialog.dart';
 import '../widgets/profile_detail_field.dart';
 import 'profile_detail_screen.dart';
@@ -30,6 +31,7 @@ class WorkExperienceScreen extends GetView<WorkExperienceController> {
   Widget build(BuildContext context) {
     return GetBuilder<WorkExperienceController>(
       builder: (controller) {
+        final isEmpty = controller.companyControllers.isEmpty;
         return PopScope(
           canPop: !controller.isEditing,
           onPopInvokedWithResult: (didPop, result) {
@@ -40,8 +42,7 @@ class WorkExperienceScreen extends GetView<WorkExperienceController> {
             title: "Work Experience",
             isEditing: controller.isEditing,
             // Edit icon only shown in read-only mode.
-            showActionButton: !controller.isEditing,
-            actionLabel: controller.companyControllers.isEmpty ? 'Add' : 'Edit',
+            showActionButton: !controller.isEditing && !isEmpty,
             status: ProfileSaveStatus(
               message: controller.recordSaveMessage,
               succeeded: controller.recordSaveSucceeded,
@@ -54,16 +55,23 @@ class WorkExperienceScreen extends GetView<WorkExperienceController> {
                 Get.back();
               }
             },
-            onEditSave: () {
-              // Fires only in read-only mode now.
-              controller.enableEdit();
-              if (controller.companyControllers.isEmpty) {
-                controller.newWorkExperience();
-              }
-            },
-            // New: "+" icon in the app bar while editing, replaces old Add button.
-            onAdd: controller.isEditing && !controller.isSavingRecords
+            onEditSave: controller.enableEdit,
+            onAdd:
+                !isEmpty && controller.isEditing && !controller.isSavingRecords
                 ? controller.newWorkExperience
+                : null,
+            emptyState: isEmpty
+                ? EmptyState(
+                    title: 'No work experience',
+                    icon: Icons.work_outline_rounded,
+                    scrollable: true,
+                    onAdd: controller.isSavingRecords
+                        ? null
+                        : () {
+                            controller.enableEdit();
+                            controller.newWorkExperience();
+                          },
+                  )
                 : null,
             fields: [
               ...List.generate(controller.companyControllers.length, (index) {
@@ -83,14 +91,10 @@ class WorkExperienceScreen extends GetView<WorkExperienceController> {
                             !controller.isAddPressed));
 
                 return Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                  child: Card(
-                    elevation: 0,
-                    margin: EdgeInsets.zero,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(color: Theme.of(context).primaryColor),
-                    ),
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: GlassSurface(
+                    radius: BorderRadius.circular(18),
+                    tint: Theme.of(context).primaryColor,
                     child: Theme(
                       data: Theme.of(context).copyWith(
                         dividerColor: Colors.transparent,
@@ -98,6 +102,12 @@ class WorkExperienceScreen extends GetView<WorkExperienceController> {
                         highlightColor: Colors.transparent,
                       ),
                       child: ExpansionTile(
+                        expansionAnimationStyle:
+                            MediaQuery.disableAnimationsOf(context)
+                            ? AnimationStyle.noAnimation
+                            : const AnimationStyle(
+                                duration: Duration(milliseconds: 150),
+                              ),
                         key: ObjectKey(row),
                         initiallyExpanded: controller.expandedIndex == index,
                         onExpansionChanged: (expanded) {
@@ -119,13 +129,15 @@ class WorkExperienceScreen extends GetView<WorkExperienceController> {
                           children: [
                             if (canDelete)
                               IconButton(
-                                splashRadius: 20,
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(),
-                                icon: const Icon(
-                                  Icons.delete_outline,
-                                  color: Colors.grey,
-                                  size: 22,
+                                tooltip: 'Delete work experience',
+                                icon: const GlassIconTile(
+                                  size: 32,
+                                  tint: Colors.grey,
+                                  child: Icon(
+                                    Icons.delete_outline,
+                                    color: Colors.grey,
+                                    size: 18,
+                                  ),
                                 ),
                                 onPressed: () async {
                                   if (isNewEntry) {
@@ -136,8 +148,7 @@ class WorkExperienceScreen extends GetView<WorkExperienceController> {
                                   final confirmed =
                                       await CommonConfirmationDialog.show(
                                         title: "Delete Work Experience",
-                                        message:
-                                            "Are you sure you want to delete this work experience?",
+                                        message: "Are you sure you want to delete this work experience?",
                                         positiveText: "Delete",
                                         negativeText: "Cancel",
                                         positiveColor: Colors.red,
@@ -239,15 +250,16 @@ class WorkExperienceScreen extends GetView<WorkExperienceController> {
                       if (controller.isAddPressed ||
                           controller.hasExistingFieldEdits ||
                           controller.hasSavedRows) ...[
-                        CommonButton(
-                          text: "Save Work Experience",
-                          onTap: () => _handleSave(controller),
+                        GlassFormButton(
+                          label: "Save Work Experience",
+                          onPressed: () => _handleSave(controller),
                         ),
                         const SizedBox(height: 12),
                       ],
-                      CommonOutlineButton(
-                        text: "Cancel",
-                        onTap: controller.cancelEdit,
+                      GlassFormButton(
+                        label: "Cancel",
+                        filled: false,
+                        onPressed: controller.cancelEdit,
                       ),
                     ],
                   ),

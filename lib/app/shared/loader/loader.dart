@@ -5,7 +5,8 @@
  *
  */
 
-import 'package:hrms_ys/app/shared/packages.dart';
+import '../packages.dart';
+import '../widgets/glass_surface.dart';
 
 class Loader {
   static bool _isLoading = false;
@@ -31,25 +32,64 @@ class AppLoadingIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final accent = theme.colorScheme.primary;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final ringFinish = SweepGradient(
+      colors: [
+        accent,
+        Color.alphaBlend(Colors.white54, accent),
+        accent,
+        Color.alphaBlend(Colors.black12, accent),
+        accent,
+      ],
+      stops: const [0, .25, .5, .75, 1],
+    );
+
     return PopScope(
       canPop: false,
       child: Center(
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Image.asset(
-              isDark ? AssetPath.darkModeLoaderIcon : AssetPath.loaderIcon,
-              width: 40,
-            ),
-            SizedBox(
-              width: 90,
-              height: 90,
-              child: CircularProgressIndicator(
-                color: isDark ? Colors.white : AppColor.kPrimaryColor,
+        child: Semantics(
+          label: 'Loading',
+          liveRegion: true,
+          excludeSemantics: true,
+          child: GlassSurface(
+            radius: BorderRadius.circular(56),
+            frosted: true,
+            subtleShadow: true,
+            showRim: false,
+            child: SizedBox.square(
+              dimension: 112,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Image.asset(
+                    isDark
+                        ? AssetPath.darkModeLoaderIcon
+                        : AssetPath.loaderIcon,
+                    width: 62,
+                    height: 62,
+                    fit: BoxFit.contain,
+                  ),
+                  SizedBox.square(
+                    dimension: 92,
+                    child: ShaderMask(
+                      blendMode: BlendMode.srcIn,
+                      shaderCallback: ringFinish.createShader,
+                      child: CircularProgressIndicator(
+                        value: reduceMotion ? .65 : null,
+                        color: accent,
+                        backgroundColor: accent.withValues(alpha: .22),
+                        strokeWidth: 3.5,
+                        strokeCap: StrokeCap.round,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

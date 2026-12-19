@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hrms_ys/app/shared/packages.dart';
+import 'package:hrms_ys/app/shared/widgets/glass_surface.dart';
 import 'package:hrms_ys/app/shared/widgets/scroll_aware_app_bar_scaffold.dart';
 
 const verticalList = ValueKey('vertical list');
@@ -22,6 +23,7 @@ void main() {
             return ScrollAppBarActivity(
               active: active,
               child: ScrollAwareAppBarScaffold(
+                glassHeader: true,
                 appBar: AppBar(title: const Text('Attendance')),
                 body: ListView.builder(
                   key: verticalList,
@@ -36,11 +38,15 @@ void main() {
       ),
     );
     final list = find.byKey(verticalList);
+    final glass = find.byType(GlassSurface);
+    expect(tester.getTopLeft(glass).dy, 0);
+    expect(tester.getSize(glass).height, 24 + kToolbarHeight);
     expect(tester.getTopLeft(list).dy, 24 + kToolbarHeight);
 
     await tester.drag(list, const Offset(0, -230));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(list).dy, 24);
+    expect(tester.getSize(glass).height, 24);
 
     await tester.drag(list, const Offset(0, 55));
     await tester.pumpAndSettle();

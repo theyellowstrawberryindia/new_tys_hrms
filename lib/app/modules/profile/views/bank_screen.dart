@@ -5,11 +5,19 @@
  *
  */
 
+import '../../../shared/widgets/glass_bottom_sheet.dart';
+
+import 'dart:io';
+
 import 'package:image_picker/image_picker.dart';
 
 import '../controllers/profile_controller.dart';
 import '../../../shared/packages.dart';
+import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/common_image_preview.dart';
+import '../../../shared/widgets/glass_form_controls.dart';
+import '../../../shared/widgets/glass_surface.dart';
+import '../services/bank_document_type_validator.dart';
 import '../widgets/profile_detail_field.dart';
 import 'profile_detail_screen.dart';
 
@@ -47,6 +55,12 @@ class BankScreen extends GetView<ProfileController> {
                   }
                 },
 
+          emptyState: !controller.hasBankDetails && !controller.isBankEditing
+              ? const EmptyState(
+                  title: 'No bank details',
+                  icon: Icons.account_balance_outlined,
+                )
+              : null,
           fields: [
             ProfileDetailField(
               title: "Account Holder Name",
@@ -97,7 +111,11 @@ class BankScreen extends GetView<ProfileController> {
               readOnly: readOnly,
               errorText: errors['aadhar_card'],
             ),
-            documentPreview(
+            _documentPreview(
+              context,
+              controller,
+              type: BankDocumentType.pan,
+              busy: documentBusy,
               title: "PAN Card",
               imageUrl: controller.panCardImageUrl,
               localFile: controller.panCardImageFile,
@@ -111,15 +129,17 @@ class BankScreen extends GetView<ProfileController> {
               },
             ),
             if (controller.isBankEditing)
-              TextButton.icon(
+              GlassFormButton(
+                compact: true,
+                tint: AppTheme.primaryColor(context),
                 onPressed: documentBusy
                     ? null
                     : () => _chooseImageSource(
                         context,
                         controller.pickPanCardImage,
                       ),
-                icon: const Icon(Icons.upload_file),
-                label: const Text("Upload PAN Card"),
+                icon: Icons.upload_file,
+                label: "Upload PAN Card",
               ),
 
             if (errors['pan_img'] case final error?)
@@ -127,7 +147,11 @@ class BankScreen extends GetView<ProfileController> {
                 error,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
-            documentPreview(
+            _documentPreview(
+              context,
+              controller,
+              type: BankDocumentType.aadhaar,
+              busy: documentBusy,
               title: "Aadhaar Card",
               imageUrl: controller.aadharCardImageUrl,
               localFile: controller.aadharCardImageFile,
@@ -142,22 +166,28 @@ class BankScreen extends GetView<ProfileController> {
             ),
 
             if (controller.isBankEditing)
-              TextButton.icon(
+              GlassFormButton(
+                compact: true,
+                tint: AppTheme.primaryColor(context),
                 onPressed: documentBusy
                     ? null
                     : () => _chooseImageSource(
                         context,
                         controller.pickAadharCardImage,
                       ),
-                icon: const Icon(Icons.upload_file),
-                label: const Text("Upload Aadhaar Card"),
+                icon: Icons.upload_file,
+                label: "Upload Aadhaar Card",
               ),
             if (errors['aadhar_img'] case final error?)
               Text(
                 error,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
-            documentPreview(
+            _documentPreview(
+              context,
+              controller,
+              type: BankDocumentType.bankProof,
+              busy: documentBusy,
               title: "Passbook or cancelled cheque",
               imageUrl: controller.bankPassbookImageUrl,
               localFile: controller.bankPassbookImageFile,
@@ -169,15 +199,17 @@ class BankScreen extends GetView<ProfileController> {
               },
             ),
             if (controller.isBankEditing)
-              TextButton.icon(
+              GlassFormButton(
+                compact: true,
+                tint: AppTheme.primaryColor(context),
                 onPressed: documentBusy
                     ? null
                     : () => _chooseImageSource(
                         context,
                         controller.pickBankPassbookImage,
                       ),
-                icon: const Icon(Icons.upload_file),
-                label: const Text("Upload passbook or cheque"),
+                icon: Icons.upload_file,
+                label: "Upload passbook or cheque",
               ),
             if (errors['bank_passbook_img'] case final error?)
               Text(
@@ -190,11 +222,56 @@ class BankScreen extends GetView<ProfileController> {
     );
   }
 
+  Widget _documentPreview(
+    BuildContext context,
+    ProfileController controller, {
+    required BankDocumentType type,
+    required bool busy,
+    required String title,
+    required String imageUrl,
+    required File? localFile,
+    required VoidCallback onPdfTap,
+    required VoidCallback onImageTap,
+  }) {
+    final pending = controller.isBankDocumentPendingRemoval(type);
+    final hasDocument = imageUrl.isNotEmpty || localFile != null;
+    final error = Theme.of(context).colorScheme.error;
+    return documentPreview(
+      title: title,
+      imageUrl: pending ? '' : imageUrl,
+      localFile: localFile,
+      onPdfTap: onPdfTap,
+      onImageTap: onImageTap,
+      trailing: !controller.isBankEditing
+          ? null
+          : pending
+          ? TextButton(
+              onPressed: busy
+                  ? null
+                  : () => controller.undoBankDocumentRemoval(type),
+              child: const Text('Undo removal'),
+            )
+          : hasDocument
+          ? IconButton(
+              tooltip: 'Remove $title',
+              onPressed: busy
+                  ? null
+                  : () => controller.removeBankDocument(type),
+              icon: GlassIconTile(
+                size: 32,
+                tint: error,
+                child: Icon(Icons.delete_outline, color: error, size: 18),
+              ),
+            )
+          : null,
+    );
+  }
+
   Future<void> _chooseImageSource(
     BuildContext context,
     Future<void> Function(ImageSource) pick,
   ) async {
-    final source = await showModalBottomSheet<ImageSource>(
+    final source = await showGlassBottomSheet<ImageSource>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(

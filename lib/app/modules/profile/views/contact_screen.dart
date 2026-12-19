@@ -7,6 +7,7 @@
 
 import '../controllers/profile_controller.dart';
 import '../../../shared/packages.dart';
+import '../../../shared/widgets/empty_state.dart';
 import '../widgets/profile_detail_field.dart';
 import 'profile_detail_screen.dart';
 
@@ -31,6 +32,14 @@ class ContactScreen extends GetView<ProfileController> {
             }
           },
 
+          emptyState:
+              controller.currentUser?.data.isNotEmpty != true &&
+                  !controller.isContactEditing
+              ? const EmptyState(
+                  title: 'No contact details',
+                  icon: Icons.contact_page_outlined,
+                )
+              : null,
           fields: [
             ProfileDetailField(
               title: "Email",

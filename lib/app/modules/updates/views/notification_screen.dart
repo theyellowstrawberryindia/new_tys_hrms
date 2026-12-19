@@ -1,28 +1,27 @@
 /*
- *  Created by Yellow Strawberry LLP on 06/06/26, 2:05 pm
- *  Copyright (c) 2026 . All rights reserved.
- *  Last modified 06/06/26, 2:05 pm
- *
+ *  Created by Yellow Strawberry LLP
  */
 
 import 'package:intl/intl.dart';
 
 import '../../../core/firebase/notification_payload_handler.dart';
+import '../../../shared/packages.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/common_app_bar.dart';
+import '../../../shared/widgets/glass_surface.dart';
+import '../../../shared/widgets/scroll_aware_app_bar_scaffold.dart';
 import '../../attendance/services/attendance_reminder_inbox.dart';
 import '../../attendance/services/attendance_reminder_service.dart';
 import '../controllers/update_controller.dart';
-import '../../../shared/packages.dart';
-import '../../../shared/widgets/common_app_bar.dart';
+import '../widgets/notification_appearance.dart';
 
 class NotificationScreen extends GetView<UpdateController> {
-  final bool showAppBar;
-
   const NotificationScreen({super.key, this.showAppBar = false});
+
+  final bool showAppBar;
 
   @override
   Widget build(BuildContext context) {
-    final valueColor = Theme.of(context).colorScheme.onSurface;
-
     final body = GetBuilder<UpdateController>(
       builder: (controller) => Obx(() {
         final reminders = AttendanceReminderInbox.instance.visible;
@@ -33,189 +32,55 @@ class NotificationScreen extends GetView<UpdateController> {
               AttendanceReminderService.instance.refresh(),
             ]);
           },
-          child: ListView.builder(
-            physics: const AlwaysScrollableScrollPhysics(),
-
-            padding: EdgeInsets.fromLTRB(
-              16,
-              0,
-              16,
-              MediaQuery.paddingOf(context).bottom,
-            ),
-
-            itemCount: reminders.length + controller.notificationList.length,
-
-            itemBuilder: (context, index) {
-              if (index < reminders.length) {
-                return _ReminderTile(entry: reminders[index]);
-              }
-              final item =
-                  controller.notificationList[index - reminders.length];
-
-              return InkWell(
-                onTap: () {
-                  controller.openNotificationDetail(item);
-                },
-
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(color: AppColor.kBorderColor),
-                    ),
+          child: reminders.isEmpty && controller.notificationList.isEmpty
+              ? const EmptyState(
+                  scrollable: true,
+                  title: 'No notifications',
+                  icon: Icons.notifications_none_rounded,
+                )
+              : ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    16,
+                    16,
+                    16 + MediaQuery.paddingOf(context).bottom,
                   ),
-
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-
-                    children: [
-                      Container(
-                        width: 22,
-                        height: 22,
-
-                        decoration: BoxDecoration(
-                          color: _iconColor(item.label),
-                          shape: BoxShape.circle,
-                        ),
-
-                        child: Icon(
-                          _iconData(item.label),
-                          color: Colors.white,
-                          size: 14,
-                        ),
-                      ),
-
-                      const SizedBox(width: 14),
-
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-
-                          children: [
-                            Text(
-                              _title(item),
-
-                              style: AppTheme.textStyle(
-                                size: 14,
-                                weight: FontWeight.w600,
-                                color: valueColor,
-                              ),
-                            ),
-
-                            const SizedBox(height: 4),
-
-                            Text(
-                              item.reason ?? "-",
-
-                              maxLines: 2,
-
-                              overflow: TextOverflow.ellipsis,
-
-                              style: AppTheme.textStyle(
-                                size: 10,
-                                color: AppColor.kGrayTextColor,
-                                weight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(width: 10),
-
-                      Text(
-                        _formatDate(item.createdAt),
-
-                        style: AppTheme.textStyle(
-                          size: 10,
-                          color: AppColor.kGrayTextColor,
-                          weight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
+                  itemCount:
+                      reminders.length + controller.notificationList.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    if (index < reminders.length) {
+                      return _ReminderTile(entry: reminders[index]);
+                    }
+                    final item =
+                        controller.notificationList[index - reminders.length];
+                    final appearance = NotificationAppearance.forLabel(
+                      item.label,
+                    );
+                    final date = DateTime.tryParse(item.createdAt ?? '');
+                    return _NotificationTile(
+                      appearance: appearance,
+                      message: item.reason ?? '-',
+                      date: date == null
+                          ? item.createdAt ?? '-'
+                          : DateFormat('MMM dd, yyyy').format(date),
+                      onTap: () => controller.openNotificationDetail(item),
+                      maxMessageLines: 2,
+                    );
+                  },
                 ),
-              );
-            },
-          ),
         );
       }),
     );
 
-    if (!showAppBar) {
-      return body;
-    }
-
-    return Scaffold(
-      appBar: const CommonAppBar(title: "Notifications"),
-      body: body,
-    );
-  }
-
-  Color _iconColor(String? label) {
-    switch (label) {
-      case "LV":
-        return Colors.green;
-      case "RG":
-        return Colors.blueAccent;
-      case "BD":
-        return Colors.deepPurpleAccent;
-      case "HD":
-        return AppColor.kPrimaryColor;
-      default:
-        return AppColor.kPrimaryColor;
-    }
-  }
-
-  IconData _iconData(String? label) {
-    switch (label) {
-      case "LV":
-        return Icons.arrow_outward_rounded;
-      case "RG":
-        // return Icons.edit_calendar_outlined;
-        return Icons.refresh_outlined;
-      case "BD":
-        return Icons.cake_outlined;
-      case "HD":
-        return Icons.calendar_month_rounded;
-      default:
-        return Icons.notifications_none;
-    }
-  }
-
-  String _title(dynamic item) {
-    if (item.label == "LV") {
-      return "Leave";
-    }
-
-    if (item.label == "RG") {
-      return "Regularization ";
-    }
-
-    if (item.label == "BD") {
-      return "Birthday Reminder";
-    }
-
-    if (item.label == "HD") {
-      return "Holiday Reminder";
-    }
-
-    return "Notification";
-  }
-
-  String _formatDate(String? date) {
-    if (date == null || date.isEmpty) {
-      return "-";
-    }
-
-    try {
-      final parsed = DateTime.parse(date);
-
-      return DateFormat("MMM dd, yyyy").format(parsed);
-    } catch (_) {
-      return date;
-    }
+    return showAppBar
+        ? ScrollAwareAppBarScaffold(
+            glassHeader: true,
+            appBar: const CommonAppBar(title: 'Notifications'),
+            body: body,
+          )
+        : body;
   }
 }
 
@@ -241,41 +106,121 @@ class _ReminderTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final period = entry.type == AttendanceReminderType.monthEnd
         ? DateFormat('MMMM yyyy').format(entry.date)
         : DateFormat('d MMM yyyy').format(entry.date);
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColor.kBorderColor)),
+    return _NotificationTile(
+      appearance: NotificationAppearance(
+        entry.title,
+        Icons.event_note_outlined,
+        Theme.of(context).colorScheme.primary,
       ),
-      child: ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: Icon(
-          Icons.event_note_outlined,
-          color: theme.colorScheme.primary,
+      message: entry.body,
+      date: period,
+      unread: !entry.isRead,
+      onTap: () => NotificationPayloadHandler.instance.handle(entry.payload),
+      trailing: IconButton(
+        tooltip: 'Clear ${entry.title.toLowerCase()} reminder',
+        icon: GlassIconTile(
+          size: 28,
+          tint: Theme.of(context).colorScheme.primary,
+          child: const Icon(Icons.close_rounded, size: 16),
         ),
-        title: Text(
-          entry.title,
-          style: AppTheme.textStyle(
-            size: 14,
-            weight: entry.isRead ? FontWeight.w500 : FontWeight.w700,
-            color: theme.colorScheme.onSurface,
+        onPressed: _clear,
+      ),
+    );
+  }
+}
+
+class _NotificationTile extends StatelessWidget {
+  const _NotificationTile({
+    required this.appearance,
+    required this.message,
+    required this.date,
+    required this.onTap,
+    this.unread = false,
+    this.trailing,
+    this.maxMessageLines,
+  });
+
+  final NotificationAppearance appearance;
+  final String message;
+  final String date;
+  final VoidCallback onTap;
+  final bool unread;
+  final Widget? trailing;
+  final int? maxMessageLines;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return GlassSurface(
+      radius: const BorderRadius.all(Radius.circular(18)),
+      tint: appearance.color,
+      emphasized: unread,
+      child: Semantics(
+        label: unread ? 'Unread notification' : null,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                GlassIconTile(
+                  size: 36,
+                  tint: appearance.color,
+                  child: Icon(
+                    appearance.icon,
+                    color: appearance.color,
+                    size: 19,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        appearance.title,
+                        style: AppTheme.textStyle(
+                          context: context,
+                          size: 14,
+                          weight: unread ? FontWeight.w700 : FontWeight.w600,
+                          color: colors.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        message,
+                        maxLines: maxMessageLines,
+                        overflow: maxMessageLines == null
+                            ? null
+                            : TextOverflow.ellipsis,
+                        style: AppTheme.textStyle(
+                          context: context,
+                          size: 12,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        date,
+                        style: AppTheme.textStyle(
+                          context: context,
+                          size: 11,
+                          color: colors.onSurfaceVariant,
+                          weight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                ?trailing,
+              ],
+            ),
           ),
         ),
-        subtitle: Text(
-          '$period · ${entry.body}',
-          style: AppTheme.textStyle(
-            size: 12,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        trailing: IconButton(
-          tooltip: 'Clear ${entry.title.toLowerCase()} reminder',
-          icon: const Icon(Icons.close, size: 18),
-          onPressed: _clear,
-        ),
-        onTap: () => NotificationPayloadHandler.instance.handle(entry.payload),
       ),
     );
   }

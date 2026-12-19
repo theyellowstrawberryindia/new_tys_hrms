@@ -12,6 +12,7 @@ import '../../leave/bindings/apply_leave_binding.dart';
 import '../controllers/attendance_controller.dart';
 import '../data/models/attendance_list.dart';
 import '../../../shared/packages.dart';
+import '../../../shared/widgets/glass_surface.dart';
 import 'common_attendance_action_menu.dart';
 import '../../updates/views/approval_detail_screen.dart';
 import '../../leave/views/apply_leave_screen.dart';
@@ -80,7 +81,7 @@ class AttendanceListItem extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: 10,
-          vertical: 10,
+          vertical: 12,
         ),
 
         decoration: BoxDecoration(
@@ -94,39 +95,39 @@ class AttendanceListItem extends StatelessWidget {
 
         child: Row(
           children: [
-            /// DATE BOX
-            Container(
-              width: 44,
-              height: 44,
-
-              decoration: BoxDecoration(
-                color: statusColor.withValues(alpha: 0.15),
-
-                borderRadius: BorderRadius.circular(8),
-              ),
-
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-
-                children: [
-                  Text(
-                    date,
-
-                    style: AppTheme.textStyle(
-                      size: 12,
-                      weight: FontWeight.w600,
-                    ),
+            SizedBox.square(
+              dimension: 44,
+              child: GlassSurface(
+                key: const ValueKey('attendance date glass'),
+                radius: const BorderRadius.all(Radius.circular(11)),
+                tint: statusColor,
+                emphasized: true,
+                padding: const EdgeInsets.all(4),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        date,
+                        style: AppTheme.textStyle(
+                          context: context,
+                          size: 14,
+                          weight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        day,
+                        style: AppTheme.textStyle(
+                          context: context,
+                          size: 10,
+                          weight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
-
-                  Text(
-                    day,
-
-                    style: AppTheme.textStyle(
-                      size: 12,
-                      weight: FontWeight.w600,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
 
@@ -200,11 +201,14 @@ class AttendanceListItem extends StatelessWidget {
             if (attendanceData.isApplied == 1)
               const Padding(
                 padding: EdgeInsets.only(right: 6),
-
-                child: Icon(
-                  Icons.check_circle,
-                  color: Colors.green,
-                  size: 18,
+                child: GlassIconTile(
+                  size: 27,
+                  tint: AppColor.kSuccessColor,
+                  child: Icon(
+                    Icons.check_rounded,
+                    color: AppColor.kSuccessColor,
+                    size: 18,
+                  ),
                 ),
               ),
 

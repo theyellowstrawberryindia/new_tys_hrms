@@ -26,12 +26,8 @@ void main() {
         expect(call.method, 'getApplicationDocumentsDirectory');
         return directory.path;
       });
-      addTearDown(() {
-        binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          pathProvider,
-          null,
-        );
-      });
+      // GetStorage writes its backup asynchronously after a flush. Keep the
+      // path provider available for the lifetime of this test isolate.
       final appStorage = GetStorage(AppConfig.appStorageName, directory.path);
       final reminderStorage = GetStorage(
         'attendance_reminder_inbox',
@@ -40,10 +36,6 @@ void main() {
       await appStorage.initStorage;
       final inbox = AttendanceReminderInbox.instance;
       await inbox.initialize();
-      addTearDown(() async {
-        await appStorage.erase();
-        await reminderStorage.erase();
-      });
 
       Future<void> signIn(int employee) async {
         await AppStorage.instance.setUserData(

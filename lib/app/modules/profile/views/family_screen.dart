@@ -7,6 +7,7 @@
 
 import '../controllers/profile_controller.dart';
 import '../../../shared/packages.dart';
+import '../../../shared/widgets/empty_state.dart';
 import '../widgets/profile_detail_field.dart';
 import 'profile_detail_screen.dart';
 
@@ -31,6 +32,14 @@ class FamilyScreen extends GetView<ProfileController> {
             }
           },
 
+          emptyState:
+              controller.currentUser?.familyDetails.isNotEmpty != true &&
+                  !controller.isFamilyEditing
+              ? const EmptyState(
+                  title: 'No family details',
+                  icon: Icons.groups_outlined,
+                )
+              : null,
           fields: [
             ProfileDetailField(
               title: "Father's Name",

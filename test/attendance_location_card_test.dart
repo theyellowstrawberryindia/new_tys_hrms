@@ -5,6 +5,7 @@ import 'package:hrms_ys/app/modules/home/widgets/attendance_location_card.dart';
 import 'package:hrms_ys/app/modules/home/widgets/home_attendance_card.dart';
 import 'package:hrms_ys/app/shared/theme/app_color.dart';
 import 'package:hrms_ys/app/shared/theme/app_theme.dart';
+import 'package:hrms_ys/app/shared/widgets/glass_surface.dart';
 
 import 'support/montserrat_fixture.dart';
 
@@ -13,6 +14,55 @@ void main() {
       TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
   setUpAll(() => mockMontserrat(messenger));
   tearDownAll(() => clearMockMontserrat(messenger));
+
+  testWidgets('glass attendance action responds to taps only when enabled', (
+    tester,
+  ) async {
+    var taps = 0;
+    Future<void> showAction(VoidCallback? onPressed) => tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          body: Center(
+            child: MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+              child: GlassActionButton(
+                label: 'Check-out',
+                icon: const Icon(Icons.logout, size: 34),
+                colors: const [AppColor.kPrimaryColor, AppColor.kErrorColor],
+                onPressed: onPressed,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await showAction(() => taps++);
+    final surface = tester.widget<GlassSurface>(find.byType(GlassSurface));
+    expect(surface.frosted, isTrue);
+    expect(surface.showRim, isFalse);
+    expect((surface.fill! as LinearGradient).colors, [
+      AppColor.kPrimaryColor.withValues(alpha: .82),
+      AppColor.kErrorColor.withValues(alpha: .82),
+    ]);
+    final pulse = find
+        .descendant(
+          of: find.byType(GlassActionButton),
+          matching: find.byType(ScaleTransition),
+        )
+        .first;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(tester.widget<ScaleTransition>(pulse).scale.value, greaterThan(1));
+    await tester.tap(find.text('Check-out'));
+    expect(taps, 1);
+    await showAction(null);
+    expect(tester.widget<ScaleTransition>(pulse).scale.value, 1);
+    await tester.tap(find.text('Check-out'));
+    expect(taps, 1);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('location settings action fits on a narrow screen', (
     tester,

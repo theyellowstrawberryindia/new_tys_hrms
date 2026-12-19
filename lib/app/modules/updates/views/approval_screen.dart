@@ -8,7 +8,10 @@
 import 'package:intl/intl.dart';
 
 import '../controllers/update_controller.dart';
+import '../data/models/update_item_model.dart';
 import '../../../shared/packages.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/glass_surface.dart';
 import 'approval_detail_screen.dart';
 
 class ApprovalScreen extends GetView<UpdateController> {
@@ -19,188 +22,151 @@ class ApprovalScreen extends GetView<UpdateController> {
     final valueColor = Theme.of(context).colorScheme.onSurface;
 
     return GetBuilder<UpdateController>(
-      builder: (controller) {
-        return RefreshIndicator(
-          onRefresh: controller.refreshUpdates,
-          child: ListView.separated(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(20, 10, 20, 10 + MediaQuery.paddingOf(context).bottom),
-            itemCount: controller.approvalList.length,
-            separatorBuilder: (_, __) =>
-                Divider(color: AppColor.kBorderColor, height: 1),
-            itemBuilder: (context, index) {
-              final item = controller.approvalList[index];
-
-              return InkWell(
-                onTap: () {
-                  Get.to(
-                        () => ApprovalDetailScreen(
-                      item: item,
-                    ),
-                  );
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      /// STATUS ICON
-                      Container(
-                        width: 20,
-                        height: 20,
-                        decoration: BoxDecoration(
-                          color: controller
-                              .getStatusColor(item.status ?? "")
-                              .withValues(alpha: 0.15),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          _getIcon(item.status ?? ""),
-                          color: controller.getStatusColor(item.status ?? ""),
-                          size: 16,
-                        ),
-                      ),
-
-                      const SizedBox(width: 18),
-
-                      /// CONTENT
-                      Expanded(
-                        child: Column(
+      builder: (controller) => RefreshIndicator(
+        onRefresh: controller.refreshUpdates,
+        child: controller.approvalList.isEmpty
+            ? const EmptyState(
+                scrollable: true,
+                title: 'No approvals',
+                icon: Icons.fact_check_outlined,
+              )
+            : ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  16 + MediaQuery.paddingOf(context).bottom,
+                ),
+                itemCount: controller.approvalList.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  final item = controller.approvalList[index];
+                  final status = item.status ?? '';
+                  final color = controller.getStatusColor(status);
+                  return GlassSurface(
+                    radius: const BorderRadius.all(Radius.circular(18)),
+                    tint: color,
+                    child: InkWell(
+                      onTap: () =>
+                          Get.to(() => ApprovalDetailScreen(item: item)),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            /// TYPE + DATE
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        "Type",
-                                        style: AppTheme.textStyle(
-                                          size: 10,
-                                          color: AppColor.kGrayTextColor,
-                                          weight: FontWeight.w600,
-                                        ),
-                                      ),
-
-                                      const SizedBox(height: 4),
-
-                                      Text(
-                                        _getType(item.label ?? ""),
-                                        style: AppTheme.textStyle(
-                                          size: 12,
-                                          weight: FontWeight.w600,
-                                          color: valueColor,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.end,
-                                    children: [
-                                      Text(
-                                        "Date",
-                                        style: AppTheme.textStyle(
-                                          size: 10,
-                                          color: AppColor.kGrayTextColor,
-                                          weight: FontWeight.w600,
-                                        ),
-                                      ),
-
-                                      const SizedBox(height: 4),
-
-                                      Text(
-                                        _getDateText(item),
-                                        textAlign: TextAlign.end,
-                                        style: AppTheme.textStyle(
-                                          size: 12,
-                                          weight: FontWeight.w600,
-                                          color: valueColor,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                            GlassIconTile(
+                              size: 36,
+                              tint: color,
+                              child: Icon(
+                                _getIcon(status),
+                                color: color,
+                                size: 18,
+                              ),
                             ),
-
-                            const SizedBox(height: 18),
-
-                            /// REASON
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        "Reason",
-                                        style: AppTheme.textStyle(
-                                          size: 10,
-                                          color: AppColor.kGrayTextColor,
-                                          weight: FontWeight.w600,
+                                      Expanded(
+                                        child: _field(
+                                          'Type',
+                                          _getType(item.label ?? ''),
+                                          valueColor,
                                         ),
                                       ),
-
-                                      const SizedBox(height: 4),
-
-                                      Text(
-                                        item.reason ?? "-",
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTheme.textStyle(
-                                          size: 12,
-                                          weight: FontWeight.w600,
-                                          color: valueColor,
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: _field(
+                                          'Date',
+                                          _getDateText(item),
+                                          valueColor,
+                                          alignEnd: true,
                                         ),
                                       ),
                                     ],
                                   ),
-                                ),
-
-                                const SizedBox(width: 12),
-
-                                _statusChip(
-                                  item.status ?? "",
-                                  controller.getStatusColor(item.status ?? ""),
-                                ),
-                              ],
+                                  const SizedBox(height: 12),
+                                  _field(
+                                    'Reason',
+                                    item.reason ?? '-',
+                                    valueColor,
+                                    maxLines: 2,
+                                  ),
+                                  if (status.isNotEmpty) ...[
+                                    const SizedBox(height: 8),
+                                    Align(
+                                      alignment: AlignmentDirectional.centerEnd,
+                                      child: _statusChip(status, color),
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ),
                           ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        );
-      },
+                    ),
+                  );
+                },
+              ),
+      ),
     );
   }
 
-  Widget _statusChip(String text, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(30),
-      ),
-      child: Text(
-        text,
+  Widget _field(
+    String label,
+    String value,
+    Color valueColor, {
+    bool alignEnd = false,
+    int? maxLines,
+  }) => Column(
+    crossAxisAlignment: alignEnd
+        ? CrossAxisAlignment.end
+        : CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
         style: AppTheme.textStyle(
           size: 10,
+          color: AppColor.kGrayTextColor,
           weight: FontWeight.w600,
-          color: color,
         ),
       ),
-    );
-  }
+      const SizedBox(height: 4),
+      Text(
+        value,
+        maxLines: maxLines,
+        overflow: maxLines == null ? null : TextOverflow.ellipsis,
+        textAlign: alignEnd ? TextAlign.end : TextAlign.start,
+        style: AppTheme.textStyle(
+          size: 12,
+          weight: FontWeight.w600,
+          color: valueColor,
+        ),
+      ),
+    ],
+  );
+
+  Widget _statusChip(String text, Color color) => GlassSurface(
+    tint: color,
+    emphasized: true,
+    radius: const BorderRadius.all(Radius.circular(24)),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    child: Text(
+      text,
+      style: AppTheme.textStyle(
+        size: 10,
+        weight: FontWeight.w600,
+        color: color,
+      ),
+    ),
+  );
 
   String _getType(String label) {
     switch (label) {
@@ -230,7 +196,6 @@ class ApprovalScreen extends GetView<UpdateController> {
       if (date.contains('-') && date.split('-').first.length == 4) {
         parsedDate = DateTime.parse(date);
       }
-
       /// UI FORMAT (10-3-2025)
       else {
         parsedDate = DateFormat('d-M-yyyy').parse(date);
@@ -242,16 +207,12 @@ class ApprovalScreen extends GetView<UpdateController> {
     }
   }
 
-  String _getDateText(dynamic item) {
-
-    if ((item.startDate ?? "").isNotEmpty &&
-        (item.endDate ?? "").isNotEmpty) {
-
+  String _getDateText(UpdateItem item) {
+    if ((item.startDate ?? "").isNotEmpty && (item.endDate ?? "").isNotEmpty) {
       return "${formatDate(item.startDate)} - ${formatDate(item.endDate)}";
     }
 
     if ((item.createdAt ?? "").isNotEmpty) {
-
       return formatDate(item.createdAt);
     }
 

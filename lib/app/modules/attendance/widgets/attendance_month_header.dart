@@ -8,6 +8,8 @@
 import '../controllers/attendance_controller.dart';
 import '../../../shared/packages.dart';
 
+import '../../../shared/widgets/glass_surface.dart';
+
 class AttendanceMonthHeader extends StatelessWidget {
   final AttendanceController controller;
 
@@ -20,7 +22,7 @@ class AttendanceMonthHeader extends StatelessWidget {
         const SizedBox(height: 8),
 
         SizedBox(
-          height: 32,
+          height: 38,
           child: ListView.builder(
             controller: controller.monthScrollController,
             scrollDirection: Axis.horizontal,
@@ -30,31 +32,21 @@ class AttendanceMonthHeader extends StatelessWidget {
             itemBuilder: (context, index) {
               final isSelected = controller.selectedMonth == index + 1;
 
-              return GestureDetector(
-                onTap: () {
-                  controller.changeMonth(index + 1);
-                },
-
-                child: Container(
-                  margin: const EdgeInsets.only(right: 10),
-
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? AppColor.kPrimaryColor.withValues(alpha: 0.15)
-                        : Theme.of(context).colorScheme.surface,
-
-                    borderRadius: BorderRadius.circular(24),
-
-                    border: Border.all(color: AppColor.kPrimaryColor),
-                  ),
-
-                  child: Center(
-                    child: Text(
-                      controller.months[index],
-
-                      style: AppTheme.textStyle(weight: FontWeight.w600),
+              return Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: GlassSurface(
+                  radius: const BorderRadius.all(Radius.circular(24)),
+                  emphasized: isSelected,
+                  child: InkWell(
+                    onTap: () => controller.changeMonth(index + 1),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Center(
+                        child: Text(
+                          controller.months[index],
+                          style: AppTheme.textStyle(weight: FontWeight.w600),
+                        ),
+                      ),
                     ),
                   ),
                 ),

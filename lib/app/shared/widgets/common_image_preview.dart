@@ -15,6 +15,7 @@ Widget documentPreview({
   File? localFile,
   VoidCallback? onPdfTap,
   VoidCallback? onImageTap,
+  Widget? trailing,
 }) {
   final bool isPdfFile = imageUrl.toLowerCase().endsWith(".pdf");
 
@@ -25,7 +26,19 @@ Widget documentPreview({
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
 
-        child: Text(title, style: AppTheme.textStyle(weight: FontWeight.w600)),
+        child: trailing == null
+            ? Text(title, style: AppTheme.textStyle(weight: FontWeight.w600))
+            : Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: AppTheme.textStyle(weight: FontWeight.w600),
+                    ),
+                  ),
+                  trailing,
+                ],
+              ),
       ),
 
       InkWell(
@@ -122,14 +135,10 @@ Widget documentPreview({
   );
 }
 
-
 class FullImagePreviewScreen extends StatelessWidget {
   final String imageUrl;
 
-  const FullImagePreviewScreen({
-    super.key,
-    required this.imageUrl,
-  });
+  const FullImagePreviewScreen({super.key, required this.imageUrl});
 
   @override
   Widget build(BuildContext context) {
@@ -138,19 +147,14 @@ class FullImagePreviewScreen extends StatelessWidget {
 
       appBar: AppBar(
         backgroundColor: Colors.black,
-        iconTheme: const IconThemeData(
-          color: Colors.white,
-        ),
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
 
       body: Center(
         child: InteractiveViewer(
           minScale: 0.5,
           maxScale: 4,
-          child: Image.network(
-            imageUrl,
-            fit: BoxFit.contain,
-          ),
+          child: Image.network(imageUrl, fit: BoxFit.contain),
         ),
       ),
     );

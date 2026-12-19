@@ -1,9 +1,8 @@
-import 'dart:ui' show ImageFilter;
-
 import '../../../core/services/notification_service.dart';
 import '../../attendance/services/attendance_reminder_inbox.dart';
 import '../../../shared/packages.dart';
 import '../../../shared/widgets/common_svg_icon.dart';
+import '../../../shared/widgets/glass_surface.dart';
 import '../../updates/controllers/update_controller.dart';
 import '../controllers/dashboard_controller.dart';
 import 'app_update_ribbon.dart';
@@ -43,10 +42,6 @@ class CommonBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final surface = theme.colorScheme.surface;
-
     return GetBuilder<DashboardController>(
       builder: (controller) {
         return SafeArea(
@@ -69,82 +64,47 @@ class CommonBottomBar extends StatelessWidget {
                     onUpdate: controller.openAppStore,
                     onDismiss: controller.dismissUpdateRibbon,
                   ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: _shape,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: dark ? .30 : .12),
-                        blurRadius: 20,
-                        offset: const Offset(0, 7),
-                      ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: _shape,
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: Ink(
-                          decoration: BoxDecoration(
-                            borderRadius: _shape,
-                            border: Border.all(
-                              color: theme.colorScheme.primary.withValues(
-                                alpha: dark ? .24 : .20,
-                              ),
-                            ),
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                surface.withValues(alpha: dark ? .80 : .78),
-                                surface.withValues(alpha: .92),
-                              ],
-                            ),
-                          ),
-                          child: AnimatedPadding(
-                            duration: _duration,
-                            curve: _curve,
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 5,
-                              vertical: compact ? 2 : 6,
-                            ),
-                            child: Row(
-                              children: [
-                                _navItem(
-                                  context,
-                                  controller,
-                                  AssetPath.homeIcon,
-                                  'Home',
-                                  0,
-                                ),
-                                _navItem(
-                                  context,
-                                  controller,
-                                  AssetPath.attendanceIcon,
-                                  'Attendance',
-                                  1,
-                                ),
-                                _navItem(
-                                  context,
-                                  controller,
-                                  AssetPath.notificationIcon,
-                                  'Notification',
-                                  2,
-                                ),
-                                _navItem(
-                                  context,
-                                  controller,
-                                  AssetPath.personIcon,
-                                  'Profile',
-                                  3,
-                                ),
-                              ],
-                            ),
-                          ),
+                GlassSurface(
+                  radius: _shape,
+                  frosted: true,
+                  child: AnimatedPadding(
+                    duration: _duration,
+                    curve: _curve,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: compact ? 2 : 6,
+                    ),
+                    child: Row(
+                      children: [
+                        _navItem(
+                          context,
+                          controller,
+                          AssetPath.homeIcon,
+                          'Home',
+                          0,
                         ),
-                      ),
+                        _navItem(
+                          context,
+                          controller,
+                          AssetPath.attendanceIcon,
+                          'Attendance',
+                          1,
+                        ),
+                        _navItem(
+                          context,
+                          controller,
+                          AssetPath.notificationIcon,
+                          'Notification',
+                          2,
+                        ),
+                        _navItem(
+                          context,
+                          controller,
+                          AssetPath.personIcon,
+                          'Profile',
+                          3,
+                        ),
+                      ],
                     ),
                   ),
                 ),

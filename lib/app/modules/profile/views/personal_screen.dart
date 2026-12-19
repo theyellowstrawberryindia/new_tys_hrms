@@ -5,9 +5,9 @@
  *
  */
 
-
 import '../controllers/profile_controller.dart';
 import '../../../shared/packages.dart';
+import '../../../shared/widgets/empty_state.dart';
 import '../widgets/profile_detail_field.dart';
 import 'profile_detail_screen.dart';
 
@@ -32,6 +32,14 @@ class PersonalScreen extends GetView<ProfileController> {
             }
           },
 
+          emptyState:
+              controller.currentUser?.personalDetails.isNotEmpty != true &&
+                  !controller.isPersonalEditing
+              ? const EmptyState(
+                  title: 'No personal details',
+                  icon: Icons.person_outline,
+                )
+              : null,
           fields: [
             ProfileDetailField(
               title: "Date Of Birth",

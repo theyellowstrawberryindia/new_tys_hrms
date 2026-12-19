@@ -7,6 +7,7 @@
 
 import '../controllers/profile_controller.dart';
 import '../../../shared/packages.dart';
+import '../../../shared/widgets/empty_state.dart';
 import '../widgets/profile_detail_field.dart';
 import 'profile_detail_screen.dart';
 
@@ -31,6 +32,14 @@ class ProfessionalScreen extends GetView<ProfileController> {
             }
           },
 
+          emptyState:
+              controller.currentUser?.professionalDetails.isNotEmpty != true &&
+                  !controller.isProfessionalEditing
+              ? const EmptyState(
+                  title: 'No professional details',
+                  icon: Icons.badge_outlined,
+                )
+              : null,
           fields: [
             ProfileDetailField(
               title: "Designation",

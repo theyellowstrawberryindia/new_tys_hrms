@@ -1,4 +1,5 @@
 import '../../../shared/packages.dart';
+import '../../../shared/widgets/glass_surface.dart';
 import '../../../shared/widgets/scroll_aware_app_bar_scaffold.dart';
 import '../../home/controllers/home_controller.dart';
 import '../../home/views/home_screen.dart';
@@ -100,25 +101,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     final colors = Theme.of(context).colorScheme;
                     return Padding(
                       padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
-                      child: Material(
-                        color: Color.alphaBlend(
-                          colors.primary.withValues(alpha: .25),
-                          colors.surface,
+                      child: GlassSurface(
+                        radius: BorderRadius.circular(12),
+                        frosted: true,
+                        emphasized: true,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
                         ),
-                        borderRadius: BorderRadius.circular(12),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          child: Text(
-                            'Nine Hour complete · $time',
-                            textAlign: TextAlign.center,
-                            style: AppTheme.textStyle(
-                              size: 13,
-                              color: colors.onSurface,
-                              weight: FontWeight.w600,
-                            ),
+                        child: Text(
+                          'Nine Hour complete · $time',
+                          textAlign: TextAlign.center,
+                          style: AppTheme.textStyle(
+                            size: 13,
+                            color: colors.onSurface,
+                            weight: FontWeight.w600,
                           ),
                         ),
                       ),

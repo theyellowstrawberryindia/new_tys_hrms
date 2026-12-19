@@ -5,6 +5,7 @@
  *
  */
 
+import '../../../shared/widgets/glass_dialog.dart';
 import 'dart:io';
 
 import 'package:hrms_ys/app/core/core.dart';
@@ -38,7 +39,7 @@ import '../data/models/office_location.dart';
 import '../data/repositories/home_repository.dart';
 import '../../profile/controllers/privacy_policy_controller.dart';
 
-class HomeController extends GetxController with GetTickerProviderStateMixin {
+class HomeController extends GetxController {
   HomeController({AutomaticCheckout? automaticCheckout})
     : _automaticCheckout = AutomaticCheckout.enabled ? automaticCheckout : null;
 
@@ -261,28 +262,7 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
 
   bool _loaded = false;
 
-  /// ANIMATIONS
-  ///
-  late AnimationController buttonPressController;
 
-  late AnimationController pulseController;
-
-  late Animation<double> buttonPressAnimation;
-
-  late Animation<double> pulseAnimation;
-
-  bool isButtonPressed = false;
-
-  /// STATS CARD ANIMATION
-  ///
-
-  late AnimationController statsIconController;
-
-  late Animation<double> clockInRotation;
-
-  late Animation<double> clockOutRotation;
-
-  late Animation<double> totalHourRotation;
 
   late Animation<double> cardElevation;
 
@@ -351,7 +331,6 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
       });
     }
 
-    _initAnimations();
   }
 
   @override
@@ -413,7 +392,7 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
 
     _isPolicyDialogShowing = true;
 
-    await Get.dialog(
+    await GlassDialog.show<void>(
       const PolicyAcceptanceDialog(),
 
       /// Cannot dismiss by tapping outside.
@@ -465,117 +444,6 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
       _officeRequest = null;
       _updateCurrentLocationState();
     }
-  }
-
-  void _initAnimations() {
-    /// Button Press
-    buttonPressController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 80),
-    );
-
-    buttonPressAnimation = Tween<double>(begin: 1, end: .92).animate(
-      CurvedAnimation(parent: buttonPressController, curve: Curves.easeOut),
-    );
-
-    /// Pulse
-    pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 700),
-    );
-
-    pulseAnimation = Tween<double>(begin: 1, end: 1.06).animate(
-      CurvedAnimation(parent: pulseController, curve: Curves.easeInOutCubic),
-    );
-
-    startPulse();
-
-    /// Stats Icon Animation
-    statsIconController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    );
-
-    clockInRotation = Tween<double>(begin: -.08, end: .08).animate(
-      CurvedAnimation(
-        parent: statsIconController,
-        curve: const Interval(0.0, .35, curve: Curves.easeInOut),
-      ),
-    );
-
-    clockOutRotation = Tween<double>(begin: -.08, end: .08).animate(
-      CurvedAnimation(
-        parent: statsIconController,
-        curve: const Interval(.20, .60, curve: Curves.easeInOut),
-      ),
-    );
-
-    totalHourRotation = Tween<double>(begin: -.08, end: .08).animate(
-      CurvedAnimation(
-        parent: statsIconController,
-        curve: const Interval(.45, 1, curve: Curves.easeInOut),
-      ),
-    );
-
-    _startStatsAnimation();
-  }
-
-  Future<void> startPulse() async {
-    while (!isClosed) {
-      /// Stop pulse after check-in
-      if (attendanceButtonText == "Check Out") {
-        pulseController.stop();
-        break;
-      }
-
-      await pulseController.forward();
-
-      await pulseController.reverse();
-
-      await Future.delayed(const Duration(milliseconds: 2500));
-    }
-  }
-
-  Future<void> _startStatsAnimation() async {
-    while (!isClosed) {
-      await Future.delayed(const Duration(seconds: 4));
-
-      if (isClosed) break;
-
-      await statsIconController.forward();
-
-      await statsIconController.reverse();
-    }
-  }
-
-  void onButtonTapDown() {
-    if (isButtonPressed || checkoutLocked) {
-      return;
-    }
-
-    isButtonPressed = true;
-
-    buttonPressController.forward();
-  }
-
-  void onButtonTapUp() {
-    if (!isButtonPressed) {
-      return;
-    }
-
-    isButtonPressed = false;
-
-    /// Restore button immediately.
-    buttonPressController.reverse();
-
-    /// Open camera immediately.
-    createAttendance();
-  }
-
-  void onButtonTapCancel() {
-    isButtonPressed = false;
-
-    buttonPressController.reverse();
   }
 
   /// CLOCK
@@ -1384,12 +1252,6 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
     timer?.cancel();
 
     positionStream?.cancel();
-
-    buttonPressController.dispose();
-
-    pulseController.dispose();
-
-    statsIconController.dispose();
 
     super.onClose();
   }
